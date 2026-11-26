@@ -1404,5 +1404,76 @@ function taoIdbGia() {
   kiem('F1: CongThongMinh cung xu ly chua-xac-nhan (Thu lai / Van cho qua)', cong.includes("kq.ketQua === 'chua-xac-nhan'") && cong.includes('CHƯA XÁC NHẬN ĐƯỢC — CHƯA CHO XE RA') && cong.includes('xepHangLuon: true'))
 }
 
+// ---------------------------------------------------------------- TU CHUYEN: man Cong <-> Chot bao ve theo mang
+{
+  const {
+    quyetDinhSangBaoVe,
+    quyetDinhVeCong,
+    ghiCoTuChuyen,
+    coCoTuChuyen,
+    xoaCoTuChuyen,
+    KHOA_CO_TU_CHUYEN,
+    CHO_GUI_TOI_DA_MS,
+    CO_HET_HAN_MS,
+    DUONG_CONG,
+    DUONG_CHOT_BAO_VE,
+  } = await nap('tuChuyenCong.js')
+  const M = (x) => ({ coMang: true, soCho: 0, soDangGui: 0, dangDongBo: false, congNgung: false, ...x })
+
+  // Man Cong -> Chot bao ve
+  kiem('TC: dang kiem lan dau (coMang null) -> khong chuyen', quyetDinhSangBaoVe({ mang: M({ coMang: null }) }) === 'khong')
+  kiem('TC: con mang -> khong chuyen', quyetDinhSangBaoVe({ mang: M() }) === 'khong')
+  kiem('TC: dich vu Cong ngung nhung con mang -> khong chuyen (man Cong van ghi tam duoc)', quyetDinhSangBaoVe({ mang: M({ congNgung: true }) }) === 'khong')
+  kiem('TC: mat ket noi -> dem nguoc chuyen', quyetDinhSangBaoVe({ mang: M({ coMang: false }) }) === 'chuyen')
+  kiem('TC: mat ket noi nhung dang luu / cho xac nhan -> cho xong', quyetDinhSangBaoVe({ mang: M({ coMang: false }), dangThaoTac: true }) === 'cho')
+  kiem('TC: bao ve bam "O lai" -> khong chuyen', quyetDinhSangBaoVe({ mang: M({ coMang: false }), boQua: true }) === 'khong')
+
+  // Chot bao ve -> man Cong
+  const t0 = 1_800_000_000_000
+  kiem('TC: bao ve TU MO chot (khong co co) -> khong bao gio tu ve', quyetDinhVeCong({ mang: M(), coCo: false, coMangTuLuc: t0, bayGio: t0 + 60000 }) === 'khong')
+  kiem('TC: co co nhung con mat mang -> khong ve', quyetDinhVeCong({ mang: M({ coMang: false }), coCo: true }) === 'khong')
+  kiem('TC: co co, dang kiem lan dau -> khong ve', quyetDinhVeCong({ mang: M({ coMang: null }), coCo: true }) === 'khong')
+  kiem('TC: co mang lai, khong con luot cho -> ve', quyetDinhVeCong({ mang: M(), coCo: true, coMangTuLuc: t0, bayGio: t0 + 100 }) === 've')
+  kiem('TC: co mang lai nhung dang go bien so / dang ghi -> cho thao tac', quyetDinhVeCong({ mang: M(), coCo: true, dangThaoTac: true, coMangTuLuc: t0, bayGio: t0 }) === 'cho-thao-tac')
+  kiem('TC: con luot ghi tam dang gui -> cho gui', quyetDinhVeCong({ mang: M({ soCho: 3 }), coCo: true, coMangTuLuc: t0, bayGio: t0 + 5000 }) === 'cho-gui')
+  kiem('TC: dang dong bo (dang-gui) -> cho gui', quyetDinhVeCong({ mang: M({ dangDongBo: true }), coCo: true, coMangTuLuc: t0, bayGio: t0 + 5000 }) === 'cho-gui')
+  kiem('TC: gui chua xong sau CHO_GUI_TOI_DA_MS -> van ve (tram gui tiep o man Cong)', quyetDinhVeCong({ mang: M({ soCho: 3 }), coCo: true, coMangTuLuc: t0, bayGio: t0 + CHO_GUI_TOI_DA_MS }) === 've')
+  kiem('TC: chua biet luc co mang -> chua het thoi gian cho gui', quyetDinhVeCong({ mang: M({ soDangGui: 1 }), coCo: true, coMangTuLuc: null, bayGio: t0 }) === 'cho-gui')
+
+  // Co tu chuyen trong sessionStorage
+  const lt = taoLuuTruGia()
+  kiem('TC: chua ghi co -> false', coCoTuChuyen(lt, t0) === false)
+  ghiCoTuChuyen(lt, t0)
+  kiem('TC: ghi co -> true, dung khoa', coCoTuChuyen(lt, t0 + 1000) === true && lt.getItem(KHOA_CO_TU_CHUYEN) === String(t0))
+  kiem('TC: co qua 1 ca (het han) -> false va tu xoa', coCoTuChuyen(lt, t0 + CO_HET_HAN_MS + 1) === false && lt.getItem(KHOA_CO_TU_CHUYEN) === null)
+  ghiCoTuChuyen(lt, t0 + 3_600_000)
+  kiem('TC: co ghi o tuong lai (dong ho may lech) -> false', coCoTuChuyen(lt, t0) === false)
+  ghiCoTuChuyen(lt, t0)
+  xoaCoTuChuyen(lt)
+  kiem('TC: xoa co -> false', coCoTuChuyen(lt, t0) === false)
+  const ltLoi = { getItem() { throw new Error('chan') }, setItem() { throw new Error('chan') }, removeItem() { throw new Error('chan') } }
+  let khongVo = true
+  try {
+    ghiCoTuChuyen(ltLoi, t0)
+    xoaCoTuChuyen(ltLoi)
+    khongVo = coCoTuChuyen(ltLoi, t0) === false && coCoTuChuyen(null, t0) === false
+  } catch {
+    khongVo = false
+  }
+  kiem('TC: trinh duyet chan sessionStorage -> khong vo, coi nhu khong co co', khongVo)
+  kiem('TC: duong dan dung tuyen da dang ky', DUONG_CONG === '/admin/gate' && DUONG_CHOT_BAO_VE === '/admin/gate/baove')
+
+  // Kiem tinh tren ma nguon giao dien
+  const doc = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
+  const hook = doc('../src/khu/cong/useTuChuyenCong.js')
+  const chot = doc('../src/khu/cong/ChotBaoVe.jsx')
+  const cong = doc('../src/pages/CongThongMinh.jsx')
+  kiem('TC: hook ghi co TRUOC khi chuyen, chuyen bang replace (khong nhay qua lai bang nut Back)', hook.indexOf('ghiCoTuChuyen(layPhien())') < hook.indexOf('navigate(DUONG_CHOT_BAO_VE') && hook.includes('navigate(DUONG_CONG, { replace: true })'))
+  kiem('TC: ve cong / o lai deu xoa co', (hook.match(/xoaCoTuChuyen\(layPhien\(\)\)/g) || []).length === 2)
+  kiem('TC: CongThongMinh cho xong luu / doc anh / chua xac nhan moi chuyen', cong.includes('useTuChuyenSangBaoVe({ dangThaoTac: dangLuu || dangPhanTich || !!chuaXacNhan, bienSo: form.bienSo })'))
+  kiem('TC: ChotBaoVe khong cat ngang bao ve (dang go / dang ghi / cho quyet dinh)', chot.includes("useTuVeCong({ dangThaoTac: dangGhi || !!kq?.xacNhan || !!kq?.vuot || bienSo.trim() !== '' })"))
+  kiem('TC: ChotBaoVe nhan bien so man Cong mang sang', chot.includes('location.state?.bienSo'))
+}
+
 console.log(`Kiem thu tram cong ngoai tuyen (Nhom 4): ${dat}/${dat + truot} DAT`)
 process.exit(truot ? 1 : 0)

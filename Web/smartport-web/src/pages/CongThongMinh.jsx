@@ -10,6 +10,7 @@ import { LY_DO_VUOT_MAY_CHU_CHAM } from '../ngoaiTuyen/hopThuDi.js'
 import { doiChieuLenhTaiTram, ghiLuotXeTaiTram, tram } from '../ngoaiTuyen/tram'
 import TheChiSo from '../components/TheChiSo'
 import TienTrinhSuKien from '../components/TienTrinhSuKien'
+import { useTuChuyenSangBaoVe } from '../khu/cong/useTuChuyenCong'
 import { useNgheSuKien } from '../realtime/SuKienContext'
 import { dinhDangNgayGio, dinhDangSo, dinhDangTien, gioNgayNgan } from '../utils/dinhDang'
 
@@ -147,6 +148,10 @@ export default function CongThongMinh() {
   const [chuaXacNhan, setChuaXacNhan] = useState(null) // XE RA: may chu chua tra loi kip -> chua cho ra (Thu lai / Van cho qua)
   const [dangQuay, setDangQuay] = useState(false)
   const [anhLon, setAnhLon] = useState(null)
+
+  // Mat ket noi may chu -> dem nguoc roi tu chuyen sang man Chot bao ve (ghi tay, chay khi mat mang), mang theo bien so.
+  // Dang luu / dang doc anh / dang cho "Thu lai - Van cho qua" thi cho xong roi moi chuyen.
+  const tuChuyen = useTuChuyenSangBaoVe({ dangThaoTac: dangLuu || dangPhanTich || !!chuaXacNhan, bienSo: form.bienSo })
 
   const canvasRef = useRef(null)
   const videoRef = useRef(null)
@@ -429,6 +434,39 @@ export default function CongThongMinh() {
 
   return (
     <>
+      {tuChuyen.trangThai !== 'khong' && (
+        <div className="alert alert-warning d-flex flex-wrap align-items-center gap-2 mb-3" role="alert" data-tu-chuyen="sang-bao-ve">
+          <i className="bi bi-wifi-off fs-4" />
+          <span className="flex-grow-1">
+            <b>Mất kết nối máy chủ.</b>{' '}
+            {tuChuyen.trangThai === 'chuyen' ? (
+              <>
+                Tự chuyển sang màn hình <b>Chốt bảo vệ</b> (ghi tay được khi mất mạng) sau <b>{tuChuyen.demNguoc}</b> giây
+                {form.bienSo.trim() ? (
+                  <>
+                    {' '}
+                    — mang theo biển số <b>{form.bienSo.trim().toUpperCase()}</b>
+                  </>
+                ) : null}
+                .
+              </>
+            ) : (
+              'Xong lượt đang lưu / đang chờ xác nhận sẽ tự chuyển sang màn hình Chốt bảo vệ.'
+            )}
+          </span>
+          {tuChuyen.trangThai === 'chuyen' && (
+            <>
+              <button type="button" className="btn btn-sm btn-warning fw-bold" onClick={tuChuyen.chuyenNgay}>
+                Chuyển ngay
+              </button>
+              <button type="button" className="btn btn-sm btn-outline-secondary" onClick={tuChuyen.oLai}>
+                Ở lại màn hình này
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
       <div className="row g-3 mb-3">
         <div className="col-6 col-lg-3">
           <TheChiSo icon="bi-box-arrow-in-right" mau="la" so={th ? th.xeVao : '…'} nhan="Lượt xe vào hôm nay" />

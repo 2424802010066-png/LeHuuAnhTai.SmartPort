@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { goiApi } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import ThanhTrangThaiMang from '../../components/ThanhTrangThaiMang'
@@ -7,6 +7,7 @@ import { tenLoaiLenh } from '../../ngoaiTuyen/banSao.js'
 import { LY_DO_VUOT_MAY_CHU_CHAM } from '../../ngoaiTuyen/hopThuDi.js'
 import { doiChieuLenhTaiTram, ghiLuotXeTaiTram, tram } from '../../ngoaiTuyen/tram'
 import { useTrangThaiMang } from '../../ngoaiTuyen/useTrangThaiMang'
+import { useTuVeCong } from './useTuChuyenCong'
 import './cong.css'
 
 const CONG_MAC_DINH = 'A1'
@@ -69,7 +70,9 @@ function dongLenh(lenh, nguon) {
 export default function ChotBaoVe() {
   const { taiKhoan } = useAuth()
   const mang = useTrangThaiMang()
-  const [bienSo, setBienSo] = useState('')
+  const location = useLocation()
+  // Man Cong tu chuyen sang khi mat mang: mang theo bien so dang go / AI vua doc do
+  const [bienSo, setBienSo] = useState(() => (typeof location.state?.bienSo === 'string' ? location.state.bienSo : ''))
   const [dem, setDem] = useState(() => docDemLuu()?.dem ?? { vao: 0, ra: 0 })
   const [ganNhat, setGanNhat] = useState(() => docDemLuu()?.ganNhat ?? [])
   const [kq, setKq] = useState(null) // { loai: 'xanh'|'do'|'vang', tieuDe, dong: [], vuot? }
@@ -305,6 +308,10 @@ export default function ChotBaoVe() {
   const soCho = mang.soCho + mang.soDangGui
   const kieuKq = kq?.loai === 'xanh' ? 'co' : kq?.loai === 'do' ? 'khong' : ''
 
+  // Vao day DO man Cong tu chuyen (mat mang) -> co mang lai thi tu ve man Cong, nhung KHONG cat ngang bao ve:
+  // dang go bien so / dang ghi / dang cho quyet dinh "Van cho qua - Thu lai" thi cho xong luot do.
+  const tuVe = useTuVeCong({ dangThaoTac: dangGhi || !!kq?.xacNhan || !!kq?.vuot || bienSo.trim() !== '' })
+
   return (
     <div className="cg-chot" data-bs-theme="dark">
       <div className="cg-chot-thanh">
@@ -321,6 +328,33 @@ export default function ChotBaoVe() {
       </div>
 
       <div className="cg-chot-khung">
+        {tuVe.trangThai !== 'khong' ? (
+          <div className="cg-chot-bang xong d-flex flex-wrap align-items-center gap-2 mt-0 mb-3" role="status" aria-live="polite" data-tu-chuyen="ve-cong">
+            <span className="flex-grow-1">
+              🟢 Đã có mạng lại —{' '}
+              {tuVe.trangThai === 've' ? (
+                <>
+                  tự quay về màn hình Cổng sau <b>{tuVe.demNguoc}</b> giây.
+                </>
+              ) : tuVe.trangThai === 'cho-gui' ? (
+                'đang gửi các lượt ghi tạm lên hệ thống, gửi xong sẽ tự quay về màn hình Cổng.'
+              ) : (
+                'làm xong lượt đang nhập sẽ tự quay về màn hình Cổng.'
+              )}
+            </span>
+            <button type="button" className="btn btn-light fw-bold" onClick={tuVe.veNgay}>
+              Về cổng ngay
+            </button>
+            <button type="button" className="btn btn-outline-light" onClick={tuVe.oLai}>
+              Ở lại đây
+            </button>
+          </div>
+        ) : tuVe.coCo && mang.coMang === false ? (
+          <div className="cg-chot-bang mt-0 mb-3" role="status" data-tu-chuyen="da-chuyen">
+            📵 Mất kết nối máy chủ nên màn hình tự chuyển sang Chốt bảo vệ — cứ ghi bình thường, có mạng lại sẽ tự quay về màn hình Cổng.
+          </div>
+        ) : null}
+
         <label className="cg-chot-nhan" htmlFor="cg-chot-bs">
           BIỂN SỐ XE
         </label>
