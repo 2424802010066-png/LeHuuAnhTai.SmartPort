@@ -42,6 +42,9 @@ CAU_HOI = (
     '"soGPLX": "số giấy phép lái xe", "hangGPLX": "hạng GPLX, ví dụ C hoặc FC", "hanGPLX": "ngày hết hạn GPLX dd/mm/yyyy", '
     '"bienSo": "biển số xe", "soContainer": "số container", "congTy": "công ty / đơn vị vận tải", '
     '"ghiChu": "thông tin quan trọng khác nếu có"}\n'
+    "Nếu ảnh là thẻ Căn cước / Căn cước công dân thay cho tờ phiếu: diaChi CHỈ lấy dòng “Nơi thường trú” (hoặc “Nơi cư "
+    "trú”), KHÔNG lấy “Quê quán” hay “Nơi đăng ký khai sinh”; ngayCapCCCD chỉ điền khi trên ảnh có chữ “Ngày, tháng, năm "
+    "cấp” hoặc “Ngày cấp” (in ở mặt sau thẻ), KHÔNG lấy ngày sinh hay ngày “Có giá trị đến”.\n"
     "Giữ nguyên dấu tiếng Việt và chữ số như trên giấy. Chỉ trả JSON, không giải thích."
 )
 
@@ -236,7 +239,17 @@ def chuan_hoa(tho):
         canh_bao.append("Số container \"%s\" sai số kiểm tra ISO 6346 — bỏ trống." % g("soContainer"))
     ra["congTy"] = g("congTy")
     ra["ghiChu"] = g("ghiChu")
-    if ra["ngaySinh"] and ra["ngaySinh"] > date.today().isoformat():
+    hom_nay = date.today().isoformat()
+    if ra["ngaySinh"] and ra["ngaySinh"] > hom_nay:
         canh_bao.append("Ngày sinh ở tương lai — bỏ trống.")
         ra["ngaySinh"] = None
+    # Kiem tra cheo cac ngay (ngay ISO so sanh duoc nhu chuoi). Hay gap khi dua THE CCCD thay cho to phieu: mat truoc the
+    # khong in ngay cap nen mo hinh lay nham ngay khac (do 01/12/2026: ngay cap 01/07/2001 < ngay sinh 01/07/2006).
+    if ra["ngayCapCCCD"] and (ra["ngayCapCCCD"] > hom_nay or (ra["ngaySinh"] and ra["ngayCapCCCD"] <= ra["ngaySinh"])):
+        canh_bao.append("Ngày cấp CCCD \"%s\" không hợp lý (%s) — bỏ trống; ngày cấp in ở mặt sau thẻ."
+                        % (g("ngayCapCCCD"), "ở tương lai" if ra["ngayCapCCCD"] > hom_nay else "không sau ngày sinh"))
+        ra["ngayCapCCCD"] = None
+    if ra["hanGPLX"] and ra["ngaySinh"] and ra["hanGPLX"] <= ra["ngaySinh"]:
+        canh_bao.append("Hạn GPLX \"%s\" không sau ngày sinh — bỏ trống." % g("hanGPLX"))
+        ra["hanGPLX"] = None
     return ra, canh_bao

@@ -141,6 +141,16 @@ export function chuanBiDinhVi() {
   return huaMoHinhQr
 }
 
+/**
+ * Lan gan nhat bo dinh vi YOLO thay ma QR tren khung camera: canh (px tren khung GOC), luc (performance.now()).
+ * Giao dien dung de nhac cu the: ma con nho (dua lai gan) hay da du lon ma van mo / loa (giu yen, lui ra, chup bang dien thoai).
+ */
+export const dauVetQr = { canh: 0, luc: 0 }
+/** Ma QR tren CCCD gan chip ~49 o/canh: can >= ~2,5 diem anh/o, tuc canh ma tu ~120 px tren khung goc moi de doc */
+export const QR_DU_LON = 120
+/** Da nap bo dinh vi QR chua (chua nap thi khong co dauVetQr) */
+export const coDinhVi = () => !!moHinhDaNap?.dinhVi
+
 /** Chuoi co dang QR CCCD (12 so + it nhat 5 dau |)? Hoa van nhieu doi khi bi doc thanh vai chu so (gia duong tinh). */
 const giongCccd = (s) => /^\s*\d{12}\s*\|/.test(s || '') && (s.match(/\|/g) || []).length >= 5
 
@@ -222,6 +232,10 @@ export async function docQrTuVideo(video, canvas, luot = 0) {
     const md = moHinhDaNap
     if (md?.dinhVi) {
       const ds = await timVungQr(md, video, w, h, canvas)
+      if (ds.length) {
+        dauVetQr.canh = Math.round(Math.max(ds[0].x1 - ds[0].x0, ds[0].y1 - ds[0].y0))
+        dauVetQr.luc = performance.now()
+      }
       for (const v of ds) {
         chuoi = await docMotVung(bo, md, video, v, w, h, canvas, buoc === 2 ? 'kp' : 'x3')
         if (giongCccd(chuoi)) return chuoi

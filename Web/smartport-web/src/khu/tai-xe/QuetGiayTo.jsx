@@ -7,7 +7,7 @@ import { BaoLoi, TheNoiDung, Truong, useThongBao } from '../../components/ui'
 import { chuoiHoacNull, useBieuMau } from '../../hooks/useBieuMau'
 import { useThaoTac } from '../../hooks/useThaoTac'
 import { dinhDangNgay, gioNgayNgan, ngayInput } from '../../utils/dinhDang'
-import { chuanBiDinhVi, docChuBangLai, docQrTuAnh, docQrTuVideo, homNayInput, soNgayDen, taiBoDocQr } from './giayTo'
+import { QR_DU_LON, chuanBiDinhVi, coDinhVi, dauVetQr, docChuBangLai, docQrTuAnh, docQrTuVideo, homNayInput, soNgayDen, taiBoDocQr } from './giayTo'
 import './tai-xe.css'
 
 const RONG = {
@@ -28,6 +28,25 @@ const RONG = {
 const CHU_CHO_QR = 'Đưa mặt trước thẻ vào khung — hệ thống tự nhận, không cần bấm chụp.'
 // Quet ~6 giay chua ra: thuong do ma QR qua nho tren webcam (the cam xa) -> nhac dua MA QR lai gan
 const CHU_NHAC_GAN = 'Chưa đọc được mã — đưa mã QR (góc trên bên phải thẻ) lại gần camera hơn, giữ yên 1–2 giây, tránh lóa đèn.'
+/**
+ * Nhac CU THE khi quet lau chua ra, dua vao lan gan nhat bo dinh vi YOLO thay ma QR (dauVetQr):
+ * chua thay ma / ma con nho bao nhieu px / ma du lon ma van mo-loa. Kem do phan giai camera THUC TE de biet
+ * trinh duyet co cap du 1080p khong. Chua nap bo dinh vi thi dung cau nhac chung nhu cu.
+ */
+function goiYQr(video) {
+  const dp = video?.videoWidth ? ' (camera ' + video.videoWidth + '×' + video.videoHeight + ')' : ''
+  if (!coDinhVi()) return CHU_NHAC_GAN + dp
+  if (!dauVetQr.luc || performance.now() - dauVetQr.luc > 3000)
+    return 'Chưa thấy mã QR — đưa MẶT TRƯỚC thẻ vào giữa khung, mã QR ở góc trên bên phải thẻ' + dp + '.'
+  if (dauVetQr.canh < QR_DU_LON)
+    return 'Mã QR còn nhỏ (khoảng ' + dauVetQr.canh + ' px, cần từ ' + QR_DU_LON + ' px) — đưa thẻ lại gần camera thêm, giữ thẻ phẳng' + dp + '.'
+  return (
+    'Đã thấy mã QR (' + dauVetQr.canh + ' px) nhưng ảnh còn mờ hoặc lóa — giữ yên thẻ 1–2 giây, nghiêng nhẹ để tránh lóa đèn. ' +
+    'Webcam laptop lấy nét cố định nên đưa quá sát sẽ mờ: lùi ra một chút. Vẫn không được thì chụp mặt trước thẻ bằng điện thoại rồi bấm "Chọn ảnh"' +
+    dp + '.'
+  )
+}
+
 const MAU_TRANG_THAI = { cho: 'text-body-secondary', chay: 'text-info-emphasis', ok: 'text-success-emphasis', loi: 'text-danger-emphasis' }
 const ICON_TRANG_THAI = { chay: 'bi-hourglass-split', ok: 'bi-check-circle-fill', loi: 'bi-exclamation-triangle-fill' }
 
@@ -324,7 +343,8 @@ export default function QuetGiayTo() {
       const conQuet = () => phienQuetRef.current === phien && !!luongRef.current
       const batDau = performance.now()
       let luot = 0
-      let daNhac = false // da nhac dua ma lai gan, hoac da doc duoc ma -> khong nhac nua
+      let daDoc = false // da doc duoc ma -> khong nhac nua
+      let lanNhac = 0 // lan nhac gan nhat: cap nhat loi nhac moi ~2,5 giay theo tinh trang ma QR
       const vong = async () => {
         if (!conQuet()) return
         const t0 = performance.now()
@@ -336,14 +356,14 @@ export default function QuetGiayTo() {
             // khung hinh loi (camera vua doi do phan giai...) -> bo qua, doc khung sau
           }
           if (!conQuet()) return
-          if (chuoi) daNhac = true
+          if (chuoi) daDoc = true
           // Chan quet lien tuc cung mot the: cach nhau it nhat 2 giay
           if (chuoi && Date.now() - lanDocRef.current > 2000) {
             lanDocRef.current = Date.now()
             guiChuoiRef.current?.(chuoi)
-          } else if (!daNhac && performance.now() - batDau > 6000) {
-            daNhac = true
-            baoQr(CHU_NHAC_GAN, 'chay')
+          } else if (!daDoc && performance.now() - batDau > 4000 && performance.now() - lanNhac > 2500) {
+            lanNhac = performance.now()
+            baoQr(goiYQr(video), 'chay')
           }
         }
         // Nghi >= 80 ms va >= 1,5 lan thoi gian vua doc: may yeu tu giam nhip, giao dien khong bi khoa
