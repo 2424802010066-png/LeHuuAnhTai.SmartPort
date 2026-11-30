@@ -379,3 +379,62 @@ input.tx-so-giay-to {
     animation: none;
   }
 }
+
+/* Ket qua AI tra ve (nguyen van) o buoc 1 lap ho so bang camera */
+.tx-van-ban-tho {
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 14rem;
+  overflow: auto;
+  font-size: 0.78rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.5rem;
+  background: var(--bs-tertiary-bg);
+}
+
+/* ---------------- Chup bang lai bang camera (ChupBangLai.jsx) ---------------- */
+.tx-lop-gplx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.tx-anh-gplx {
+  width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+  display: block;
+}
+
+/* vach tien do "giu yen" o day khung: day thi tu chup */
+.tx-gplx-giu-yen {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 5px;
+  background: #22c55e;
+  transition: width 0.15s linear;
+}
+
+.tx-gplx-dang-doc {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(11, 21, 32, 0.72);
+  color: #e2e8f0;
+  font-weight: 600;
+}
+
+/* Giay to cua tai xe trong ho so (01/12/2026): anh giay doc tu tren xuong -> giu phan dau to giay */
+.tx-o-giay img {
+  object-position: top;
+}
+
+.tx-khung-chup-giay {
+  border: 1px dashed var(--bs-border-color);
+  border-radius: 12px;
+  padding: 0.75rem;
+}

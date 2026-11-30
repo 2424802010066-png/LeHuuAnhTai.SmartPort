@@ -29,6 +29,7 @@ import io
 import json
 import math
 import os
+import re
 import secrets
 import socket
 import sys
@@ -798,6 +799,49 @@ def khung_giay_to(yc):
     return kq
 
 
+def _doc_giay_bat_ky(phang, goc, net, t0):
+    """GIAY BAT KY (mat="giay", 01/12/2026) — trang ho so tai xe / Kho giay to: to giay tai xe dua, giay di kem container.
+    Chep nguyen van moi chu (1 lan doc) -> tieu de + loai giay tu chu -> so container / bien so / so CCCD bang bieu thuc
+    chinh quy. Gap the CCCD, GPLX, phieu thong tin tai xe thi doc them cac truong nhu man rieng (them ~3-5 giay)."""
+    anh = Image.fromarray(phang)
+    chu, ms_doc = BO_DOC_GIAY.doc(anh, toi_da_token=480, cau_hoi=dgt.CAU_HOI_CHEP)
+    van_ban = re.sub(r"^```\w*\s*|\s*```$", "", chu.strip()).strip()
+    chung = dict(netChu=net, vanBanTho=chu[:4000], goc=goc, anhPhang=_anh_data_url(phang), moHinh=dgt.MO_HINH_VLM.split("/")[-1])
+    if not van_ban or dgt.KHONG_CO_CHU in van_ban.upper():
+        return dict(chung, truong={k: None for k in dgt.TRUONG}, loai="giay_trang", tenLoai=dgt.TEN_LOAI["giay_trang"],
+                    canhBao=["Không có chữ trên giấy — mô hình không thấy chữ nào để đọc."], vanBan=None, tieuDe=None,
+                    msDoc=round(ms_doc), ms=round((time.perf_counter() - t0) * 1000))
+    tieu_de = dgt.tieu_de_giay(van_ban)
+    loai = dgt.loai_tu_chu(van_ban)
+    truong = {k: None for k in dgt.TRUONG}
+    canh_bao = []
+    if loai in ("cccd_mat_truoc", "phieu"):
+        chu2, ms2 = BO_DOC_GIAY.doc(anh)
+        t2, canh_bao = dgt.chuan_hoa(dgt._json_trong(chu2))
+    elif loai == "cccd_mat_sau":
+        chu2, ms2 = BO_DOC_GIAY.doc(anh, toi_da_token=160, cau_hoi=dgt.CAU_HOI_MAT_SAU)
+        t2, canh_bao = dgt.chuan_hoa_mat_sau(dgt._json_trong(chu2))
+    elif loai == "gplx":
+        chu2, ms2 = BO_DOC_GIAY.doc(anh, toi_da_token=220, cau_hoi=dgt.CAU_HOI_GPLX)
+        t2, canh_bao = dgt.chuan_hoa_gplx(dgt._json_trong(chu2))
+    else:
+        t2, ms2 = {}, 0
+    ms_doc += ms2
+    truong.update({k: v for k, v in t2.items() if k in truong and v})
+    so, cb = dgt.so_lieu_tu_chu(van_ban)
+    for k, v in so.items():
+        if not truong.get(k):
+            truong[k] = v
+    canh_bao = list(canh_bao) + cb
+    if loai is None:
+        loai = "khac" if tieu_de else "van_ban"
+    ten = dgt.ten_tu_tieu_de(tieu_de) if loai == "khac" else dgt.TEN_LOAI[loai]
+    if not goc:
+        canh_bao.insert(0, "Không thấy rõ mép tờ giấy — đã đọc cả khung hình.")
+    return dict(chung, truong=truong, canhBao=canh_bao, loai=loai, tenLoai=ten, tieuDe=tieu_de, vanBan=van_ban,
+                msDoc=round(ms_doc), ms=round((time.perf_counter() - t0) * 1000))
+
+
 def doc_giay_to(yc):
     """anh do phan giai cao (khung camera luc chup) -> lam phang to giay + Qwen3-VL doc cac truong + kiem dinh dang"""
     if "doc_giay_to" not in MO_HINH:
@@ -813,13 +857,71 @@ def doc_giay_to(yc):
         tim = dgt.tim_giay(img)
         goc = tim["goc"] if tim["co"] else None
     phang = dgt.lam_phang(img, goc) if goc else img
-    chu, ms_doc = BO_DOC_GIAY.doc(Image.fromarray(phang))
-    truong, canh_bao = dgt.chuan_hoa(dgt._json_trong(chu))
-    if not goc:
-        canh_bao.insert(0, "Không thấy rõ mép tờ giấy — đã đọc cả khung hình.")
-    if not any(truong.values()):
+    net = dgt.dem_net_chu(phang)
+    if net < dgt.KY_TU_TOI_THIEU:
+        # giay trang / mat khong co chu: bao ngay, khong ton 5-20 giay cho mo hinh doc (va khong de mo hinh tu bia)
+        return dict(truong={k: None for k in dgt.TRUONG}, loai="giay_trang", tenLoai=dgt.TEN_LOAI["giay_trang"], netChu=net,
+                    canhBao=["Không có chữ trên giấy (giấy trắng hoặc chưa đưa mặt có chữ vào camera) — chưa đọc."],
+                    vanBanTho="", goc=goc, anhPhang=_anh_data_url(phang), moHinh=dgt.MO_HINH_VLM.split("/")[-1], msDoc=0,
+                    ms=round((time.perf_counter() - t0) * 1000))
+    if yc.get("mat") == "giay":
+        return _doc_giay_bat_ky(phang, goc, net, t0)
+    if yc.get("mat") == "gplx":
+        # giay phep lai xe (trang Quet giay to tai xe): cau hoi rieng + kiem tra so / hang / han / ten khop CCCD
+        chu, ms_doc = BO_DOC_GIAY.doc(Image.fromarray(phang), toi_da_token=220, cau_hoi=dgt.CAU_HOI_GPLX)
+        truong, canh_bao = dgt.chuan_hoa_gplx(dgt._json_trong(chu), yc.get("hoTen"))
+        loai = "gplx" if (truong.get("soGPLX") or truong.get("hangGPLX") or truong.get("hanGPLX")) else "khac"
+    elif yc.get("mat") == "sau":
+        # mat sau the CCCD (giao dien da doc mat truoc): ngay cap + noi cu tru + so CCCD doi chieu
+        chu, ms_doc = BO_DOC_GIAY.doc(Image.fromarray(phang), toi_da_token=160, cau_hoi=dgt.CAU_HOI_MAT_SAU)
+        truong, canh_bao = dgt.chuan_hoa_mat_sau(dgt._json_trong(chu), yc.get("ngaySinh"), yc.get("soCCCD"))
+        loai = "cccd_mat_sau"
+    else:
+        chu, ms_doc = BO_DOC_GIAY.doc(Image.fromarray(phang))
+        tho = dgt._json_trong(chu)
+        truong, canh_bao = dgt.chuan_hoa(tho)
+        loai = dgt.phan_loai(tho, truong)
+        if loai == "cccd_mat_sau":
+            # dua MAT SAU truoc (giao dien chua biet): doc lai bang cau hoi mat sau (~3 giay), giao dien nhac dua mat truoc
+            chu, ms2 = BO_DOC_GIAY.doc(Image.fromarray(phang), toi_da_token=160, cau_hoi=dgt.CAU_HOI_MAT_SAU)
+            ms_doc += ms2
+            truong, canh_bao = dgt.chuan_hoa_mat_sau(dgt._json_trong(chu), yc.get("ngaySinh"), yc.get("soCCCD"))
+        elif loai == "cccd_mat_truoc":
+            lech = dgt.kiem_tra_so_cccd(truong.get("soCCCD"), truong.get("ngaySinh"), truong.get("gioiTinh"))
+            if lech:
+                # so CCCD lech nam sinh / gioi tinh: doc lai RIENG 3 truong (cau hoi ngan, ~2 giay); khop thi lay ban doc lai
+                chu2, ms2 = BO_DOC_GIAY.doc(Image.fromarray(phang), toi_da_token=80, cau_hoi=dgt.CAU_HOI_SO_CCCD)
+                ms_doc += ms2
+                lai, _ = dgt.chuan_hoa(dgt._json_trong(chu2))
+                if lai.get("soCCCD") and not dgt.kiem_tra_so_cccd(lai["soCCCD"], lai.get("ngaySinh") or truong.get("ngaySinh"),
+                                                                   lai.get("gioiTinh") or truong.get("gioiTinh")):
+                    for k in ("soCCCD", "ngaySinh", "gioiTinh"):
+                        truong[k] = lai.get(k) or truong.get(k)
+                    canh_bao.append("Đã đọc lại số CCCD, ngày sinh, giới tính để khớp nhau — vẫn nên nhìn lại thẻ.")
+                else:
+                    canh_bao.extend(lech)
+    van_ban = None
+    if loai in ("phieu", "khac") and yc.get("mat") != "gplx" and sum(1 for v in truong.values() if v) <= 2:
+        # khong phai phieu / the / GPLX (vd 1 dong chu viet tay): chep nguyen van moi chu tren giay
+        chu3, ms3 = BO_DOC_GIAY.doc(Image.fromarray(phang), toi_da_token=320, cau_hoi=dgt.CAU_HOI_CHEP)
+        ms_doc += ms3
+        van_ban = re.sub(r"^```\w*\s*|\s*```$", "", chu3.strip()).strip()
+        if not van_ban or dgt.KHONG_CO_CHU in van_ban.upper():
+            loai, van_ban = "giay_trang", None
+            canh_bao = ["Không có chữ trên giấy — mô hình không thấy chữ nào để đọc."]
+        else:
+            loai = "van_ban"
+            canh_bao = []
+        truong = {k: None for k in truong}     # van ban tu do: hien nguyen van, khong dien vao ho so
+    if loai in ("phieu", "khac") and not any(truong.values()):
+        loai = "khac"
+    if not goc and loai not in ("giay_trang",):
+        canh_bao.insert(0, "Không tách được mép thẻ — đã đọc cả khung hình." if loai.startswith(("cccd", "gplx"))
+                        else "Không thấy rõ mép tờ giấy — đã đọc cả khung hình.")
+    if not any(truong.values()) and loai not in ("van_ban", "giay_trang"):
         canh_bao.insert(0, "Không đọc được thông tin nào — đưa tờ giấy lại gần, đủ sáng, giữ yên rồi chụp lại.")
-    return dict(truong=truong, canhBao=canh_bao, vanBanTho=chu[:4000], goc=goc, anhPhang=_anh_data_url(phang),
+    return dict(truong=truong, canhBao=canh_bao, loai=loai, tenLoai=dgt.TEN_LOAI.get(loai, loai), netChu=net, vanBan=van_ban,
+                vanBanTho=chu[:4000], goc=goc, anhPhang=_anh_data_url(phang),
                 moHinh=dgt.MO_HINH_VLM.split("/")[-1], msDoc=round(ms_doc), ms=round((time.perf_counter() - t0) * 1000))
 
 

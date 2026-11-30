@@ -7,6 +7,7 @@ import { BaoLoi, TheNoiDung, Truong, useThongBao } from '../../components/ui'
 import { chuoiHoacNull, useBieuMau } from '../../hooks/useBieuMau'
 import { useThaoTac } from '../../hooks/useThaoTac'
 import { dinhDangNgay, gioNgayNgan, ngayInput } from '../../utils/dinhDang'
+import ChupBangLai from './ChupBangLai'
 import { QR_DU_LON, chuanBiDinhVi, coDinhVi, dauVetQr, docChuBangLai, docQrTuAnh, docQrTuVideo, homNayInput, soNgayDen, taiBoDocQr } from './giayTo'
 import './tai-xe.css'
 
@@ -101,8 +102,8 @@ function BangGplx({ gplx }) {
   ) : (
     <div className="alert alert-warning py-2 small mb-2">
       <i className="bi bi-card-text me-1" />
-      <b>Kết quả OCR</b> — số {gplx.soGplx || '?'} · hạng {gplx.hang || '?'} · hạn {gplx.hanDen ? dinhDangNgay(gplx.hanDen) : '?'}. OCR có thể sai, xem lại rồi
-      sửa tay.
+      <b>{gplx.nguon === 'AI' ? 'AI đọc bằng lái' : 'Kết quả OCR'}</b> — số {gplx.soGplx || '?'} · hạng {gplx.hang || '?'} · hạn{' '}
+      {gplx.hanDen ? dinhDangNgay(gplx.hanDen) : '?'}. {gplx.nguon === 'AI' ? 'Đối chiếu lại với bằng thật.' : 'OCR có thể sai, xem lại rồi sửa tay.'}
     </div>
   )
 }
@@ -161,7 +162,6 @@ export default function QuetGiayTo() {
   const videoRef = useRef(null)
   const canvasRef = useRef(null)
   const fileQrRef = useRef(null)
-  const fileGplxRef = useRef(null)
   const luongRef = useRef(null)
   const vongRef = useRef(0)
   // Moi lan bat camera la 1 "phien quet"; tat / bat lai thi vong quet cu (dang doi bo doc) tu dung
@@ -397,9 +397,22 @@ export default function QuetGiayTo() {
     }
   }
 
-  async function chonAnhGplx(e) {
-    const f = e.target.files?.[0]
-    e.target.value = ''
+  /** Ket qua mo hinh doc GPLX (ChupBangLai): dien so / hang / han; ho ten, ngay sinh chi dien khi form con trong (QR CCCD
+   *  la nguon chinh xac nhat cho 2 truong do). */
+  function dienGplxAi(t) {
+    const thayDoi = {}
+    if (t.soGPLX) thayDoi.soGPLX = t.soGPLX
+    if (t.hangGPLX) thayDoi.hangGPLX = t.hangGPLX
+    if (t.hanGPLX) thayDoi.hanGPLX = ngayInput(t.hanGPLX)
+    if (t.hoTen && !gtRef.current.hoTen.trim()) thayDoi.hoTen = t.hoTen
+    if (t.ngaySinh && !gtRef.current.ngaySinh) thayDoi.ngaySinh = ngayInput(t.ngaySinh)
+    datGt(thayDoi)
+    setGplx({ nguon: 'AI', soGplx: t.soGPLX, hang: t.hangGPLX, hanDen: t.hanGPLX, daHetHan: !!t.hanGPLX && t.hanGPLX < homNayInput() })
+    setTtGplx({ chu: '', mau: 'cho' })
+  }
+
+  /** Du phong khi dich vu AI chua chay: OCR Tesseract tren trinh duyet + may chu boc so / hang / han tu van ban */
+  async function docGplxOcr(f) {
     if (!f || tienDoOcr != null) return
     setGplx(null)
     setTtGplx({ chu: 'Đang nhận dạng chữ trên bằng lái…', mau: 'chay' })
@@ -512,12 +525,11 @@ export default function QuetGiayTo() {
           </TheNoiDung>
 
           <TheNoiDung tieuDe="2 · Chụp bằng lái (tùy chọn)" icon="bi-card-text">
-            <button type="button" className="btn btn-outline-secondary w-100" disabled={tienDoOcr != null} onClick={() => fileGplxRef.current?.click()}>
-              {tienDoOcr != null ? <span className="spinner-border spinner-border-sm me-1" /> : <i className="bi bi-image me-1" />}
-              Chọn ảnh bằng lái
-            </button>
-            <input ref={fileGplxRef} type="file" accept="image/*" className="d-none" onChange={chonAnhGplx} />
-            <div className="small text-body-secondary mt-2">Bằng lái không có mã QR — OCR có thể sai, xem lại rồi sửa tay.</div>
+            <ChupBangLai hoTen={gt.hoTen} khiDoc={dienGplxAi} truocKhiBatCamera={tatCamera} duPhongOcr={docGplxOcr} dangOcr={tienDoOcr != null} />
+            <div className="small text-body-secondary mt-2">
+              Bằng lái không có mã QR: AI đọc số, hạng, hạn ngay trên ảnh, kiểm tra số thẻ, hạn và họ tên có khớp CCCD — vẫn nên đối
+              chiếu lại với bằng thật.
+            </div>
             {ttGplx.chu && <DongTrangThai tt={ttGplx} />}
             {tienDoOcr != null && (
               <div className="progress tx-tien-do mt-1" role="progressbar" aria-label="Tiến độ OCR" aria-valuenow={Math.round(tienDoOcr * 100)} aria-valuemin={0} aria-valuemax={100}>

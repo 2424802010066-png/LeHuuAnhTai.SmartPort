@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { goiApi } from '../../api/client'
 import { TheNoiDung, useThongBao } from '../../components/ui'
-import { dinhDangSo } from '../../utils/dinhDang'
+import { dinhDangBienSo, dinhDangSo } from '../../utils/dinhDang'
 import XemAnhLon from './XemAnhLon'
 import '../cang-so/cang-so.css'
 import './tai-xe.css'
@@ -15,6 +15,9 @@ import './tai-xe.css'
  *     vung bien / vung ma tu chinh khung da chot.
  *  4. Can xe: lay phieu can gan nhat cua bien so / container (tram can) hoac nhap tay.
  *  5. Luu: ho so tai xe (POST /api/ho-so-tai-xe) + tung tai lieu (anh phieu, anh bien so, anh ma container, can xe).
+ *  The CCCD thay cho to phieu (01/12/2026): ngay cap chi in o MAT SAU -> AI bao loai giay (cccd_mat_truoc / cccd_mat_sau);
+ *  doc xong 1 mat thi nhac lat the, vong chup chay lai cho mat con lai (mat sau gui mat="sau": chi lay ngay cap, noi cu tru,
+ *  so CCCD doi chieu). Luu ca 2 anh vao ho so (2 tai lieu PhieuThongTin: MAT TRUOC CCCD / MAT SAU CCCD).
  */
 const BUOC = [
   { ma: 'phieu', ten: 'Phiếu thông tin', icon: 'bi-file-earmark-person' },
@@ -68,6 +71,26 @@ function catVung(canvas, [x1, y1, x2, y2], le = 0.45) {
   return ra.toDataURL('image/jpeg', 0.88)
 }
 
+// loai giay dich vu AI tra ve -> mau nhan, bieu tuong (hien "AI nhan dien: ..." o buoc 1)
+const MAU_LOAI = {
+  phieu: 'text-bg-success',
+  cccd_mat_truoc: 'text-bg-primary',
+  cccd_mat_sau: 'text-bg-primary',
+  gplx: 'text-bg-info',
+  van_ban: 'text-bg-secondary',
+  giay_trang: 'text-bg-warning',
+  khac: 'text-bg-dark',
+}
+const ICON_LOAI = {
+  phieu: 'bi-file-earmark-person',
+  cccd_mat_truoc: 'bi-person-vcard',
+  cccd_mat_sau: 'bi-person-vcard-fill',
+  gplx: 'bi-card-heading',
+  van_ban: 'bi-pencil',
+  giay_trang: 'bi-file-earmark',
+  khac: 'bi-question-square',
+}
+
 const lechGoc = (g1, g2, cheo) => Math.max(...g1.map((p, i) => Math.hypot(p[0] - g2[i][0], p[1] - g2[i][1]))) / cheo
 
 const ngay = (v) => (v ? String(v).slice(0, 10) : '')
@@ -84,10 +107,18 @@ export default function LapHoSoCamera() {
   const [trangThai, setTrangThai] = useState('')
   const [onDinh, setOnDinh] = useState(0)
   const [phieu, setPhieu] = useState(null)
+  const [phieuSau, setPhieuSau] = useState(null) // mat sau the CCCD (ngay cap)
+  const [choMat, setChoMat] = useState('') // '' | 'sau' | 'truoc': da doc 1 mat the CCCD, dang cho mat con lai
+  const [docCuoi, setDocCuoi] = useState(null) // ket qua AI cua lan chup gan nhat (moi loai giay, ke ca giay trang)
+  const [vanBanSua, setVanBanSua] = useState('') // chu AI chep tu giay van ban / viet tay (nhan vien sua duoc)
+  const [dangLuuKho, setDangLuuKho] = useState(false)
+  const [daKho, setDaKho] = useState({}) // maDoc -> { id, tieuDe, vanBan } da luu vao kho giay to
   const [dangDoc, setDangDoc] = useState(false)
   const [giayDoc, setGiayDoc] = useState(0)
   const [bien, setBien] = useState(null)
   const [cont, setCont] = useState(null)
+  // chuoi AI dang doc nhung CHUA tu chot (chua khung nao du chac chan): hien ngay de nguoi truc doi chieu va bam Xac nhan
+  const [deXuat, setDeXuat] = useState(null)
   const [form, setForm] = useState(FORM_RONG)
   const [can, setCan] = useState({ tongKg: '', biKg: '', hangKg: '', soPhieuCan: '' })
   const [goiYCan, setGoiYCan] = useState(null)
@@ -106,7 +137,16 @@ export default function LapHoSoCamera() {
   const batVongRef = useRef(null)
   // tai lieu DA luu cua lan luu truoc (bam Luu lai sau loi giua chung khong them ban sao): { maTX, loai: Set }
   const daGuiRef = useRef({ maTX: null, loai: new Set() })
+  const matRef = useRef('') // mat se chup tiep: '' (to phieu / mat truoc the) | 'sau'
+  const formRef = useRef(FORM_RONG)
+  const phieuRef = useRef(null)
+  const phieuSauRef = useRef(null)
+  const demDocRef = useRef(0) // danh so moi ket qua doc (khoa cua daKho)
+  const daKhoRef = useRef({})
   buocRef.current = buoc
+  formRef.current = form
+  phieuRef.current = phieu
+  phieuSauRef.current = phieuSau
 
   const doiForm = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
 
@@ -186,18 +226,71 @@ export default function LapHoSoCamera() {
   }, [dangDoc])
 
   // ---------------------------------------------------------------- buoc 1: phieu thong tin
+  // doc xong 1 mat the: 1,5 giay sau mo lai vong chup cho mat con lai (neu van o buoc 1 va camera dang bat)
+  const henChupTiep = useCallback(() => {
+    setTimeout(() => {
+      if (conRef.current && buocRef.current === 'phieu' && luongRef.current && !dangDocRef.current) batVongRef.current?.('phieu')
+    }, 1500)
+  }, [])
+
   const docPhieu = useCallback(
     async (video, gocNho, tiNho) => {
       setDangDoc(true)
       dangDocRef.current = true
-      setTrangThai('Đã chụp — AI đang đọc tờ phiếu (vài giây)…')
+      const mat = matRef.current
+      setTrangThai(mat === 'sau' ? 'Đã chụp mặt sau — AI đang đọc ngày cấp (vài giây)…' : 'Đã chụp — AI đang đọc tờ phiếu (vài giây)…')
       try {
         // chup lai o do phan giai cao nhat cua camera (chu nho tren to A4 can du diem anh), goc doi theo ti le
         const lon = chupKhung(video, 3840, 0.92)
         const goc = gocNho ? gocNho.map(([x, y]) => [(x / tiNho) * lon.ti, (y / tiNho) * lon.ti]) : null
-        const r = await goiApi('/api/ai-thi-giac/giay-to/doc', { method: 'POST', body: { anh: lon.anh, goc } })
-        setPhieu(r)
+        const f0 = formRef.current
+        const r = await goiApi('/api/ai-thi-giac/giay-to/doc', {
+          method: 'POST',
+          body: { anh: lon.anh, goc, mat: mat || undefined, ngaySinh: f0.ngaySinh || undefined, soCCCD: f0.soGiayTo || undefined },
+        })
         const t = r.truong || {}
+        r.maDoc = ++demDocRef.current
+        setDocCuoi(r)
+        if (r.loai === 'giay_trang') {
+          // giay trang / mat khong co chu: khong dien gi, cho dua mat co chu vao (vong chup tu mo lai)
+          if (buocRef.current === 'phieu') {
+            setTrangThai('Không có chữ trên giấy (giấy trắng) — đưa mặt có chữ vào khung, hệ thống tự chụp lại.')
+            henChupTiep()
+          } else bao.loi('Tờ giấy vừa chụp không có chữ — quay lại bước 1 để chụp lại.')
+          return false
+        }
+        if (r.loai === 'van_ban' || r.loai === 'khac') {
+          // giay tu do (chu in / chu viet tay) hoac khong nhan ra: hien chu doc duoc, KHONG dien vao ho so
+          setVanBanSua(r.vanBan || '')
+          if (buocRef.current === 'phieu')
+            setTrangThai(
+              r.loai === 'van_ban'
+                ? `Đã đọc chữ trên giấy trong ${(r.ms / 1000).toFixed(1)} giây — xem, sửa bên phải rồi lưu vào kho giấy tờ.`
+                : 'Không nhận ra loại giấy tờ — xem kết quả AI bên phải, hoặc bấm “Chụp ngay” để chụp lại.',
+            )
+          else bao.thanhCong('Đã đọc chữ trên giấy — xem ở bước 1.')
+          return true
+        }
+        if (mat === 'sau' || r.loai === 'cccd_mat_sau') {
+          // MAT SAU: chi ngay cap (+ noi cu tru voi the Can cuoc moi); khong de len ho ten, so CCCD cua mat truoc
+          setPhieuSau(r)
+          setForm((f) => ({ ...f, ngayCapCCCD: t.ngayCapCCCD || f.ngayCapCCCD, diaChi: f.diaChi || t.diaChi || '' }))
+          matRef.current = ''
+          const conTruoc = !phieuRef.current
+          setChoMat(conTruoc ? 'truoc' : '')
+          if (buocRef.current === 'phieu')
+            setTrangThai(
+              conTruoc
+                ? 'Đã đọc MẶT SAU. Lật thẻ, đưa MẶT TRƯỚC vào khung — tự chụp khi giữ yên, hoặc bấm “Chụp ngay”.'
+                : `Đã đọc mặt sau trong ${(r.ms / 1000).toFixed(1)} giây` +
+                    (t.ngayCapCCCD ? ' — ngày cấp ' + t.ngayCapCCCD.split('-').reverse().join('/') : ' — chưa thấy ngày cấp') +
+                    '. Kiểm tra lại các trường bên phải.',
+            )
+          else bao.thanhCong('Đã đọc mặt sau thẻ CCCD — kiểm tra lại ở bước 1.')
+          if (conTruoc) henChupTiep()
+          return true
+        }
+        setPhieu(r)
         setForm((f) => ({
           ...f,
           hoTen: t.hoTen || f.hoTen,
@@ -215,6 +308,16 @@ export default function LapHoSoCamera() {
             .filter(Boolean)
             .join('. ') || f.ghiChu,
         }))
+        // MAT TRUOC the CCCD: ngay cap in o mat sau -> nhac lat the, vong chup chay lai cho mat sau
+        if (r.loai === 'cccd_mat_truoc' && !phieuSauRef.current) {
+          matRef.current = 'sau'
+          setChoMat('sau')
+          if (buocRef.current === 'phieu') {
+            setTrangThai('Đã đọc MẶT TRƯỚC thẻ CCCD. Lật thẻ, đưa MẶT SAU vào khung để lấy ngày cấp — tự chụp khi giữ yên, hoặc bấm “Chụp mặt sau”.')
+            henChupTiep()
+          } else bao.thanhCong('Đã đọc mặt trước thẻ của ' + (t.hoTen || 'tài xế') + ' — quay lại bước 1 để chụp mặt sau (ngày cấp).')
+          return true
+        }
         // nguoi dung co the da sang buoc bien so trong luc AI doc -> khong de trang thai cua buoc do, bao bang thong bao
         if (buocRef.current === 'phieu') setTrangThai(`Đã đọc xong trong ${(r.ms / 1000).toFixed(1)} giây — kiểm tra lại các trường bên phải.`)
         else bao.thanhCong('Đã đọc xong phiếu thông tin của ' + (t.hoTen || 'tài xế') + ' — kiểm tra lại ở bước 1.')
@@ -231,9 +334,13 @@ export default function LapHoSoCamera() {
       } finally {
         setDangDoc(false)
         dangDocRef.current = false
+        // xoa khung to giay ve luc chup: camera van chay, khung cu dung yen tren hinh moi (vd da cat phieu, dua container
+        // vao) trong nhu he thong dang khoanh vat khac lam "to giay" (do 01/12/2026). Vong chup mo lai se ve khung moi.
+        ve(0, 0, null)
+        setOnDinh(0)
       }
     },
-    [bao],
+    [bao, henChupTiep, ve],
   )
 
   const vongPhieu = useCallback(
@@ -241,7 +348,12 @@ export default function LapHoSoCamera() {
       const v = videoRef.current
       let truoc = null
       let dem = 0
-      setTrangThai('Đưa cả tờ phiếu thông tin vào khung hình, giữ yên khoảng 1 giây…')
+      const matSau = matRef.current === 'sau'
+      setTrangThai(
+        matSau
+          ? 'Lật thẻ — đưa MẶT SAU thẻ CCCD vào khung, giữ yên khoảng 1 giây hoặc bấm “Chụp mặt sau”.'
+          : 'Đưa cả tờ phiếu thông tin vào khung hình, giữ yên khoảng 1 giây…',
+      )
       while (vongRef.current === token) {
         if (document.hidden || v.readyState < 2) {
           await cho(250)
@@ -274,7 +386,12 @@ export default function LapHoSoCamera() {
           g.fill()
           g.stroke()
         })
-        if (!r.co) setTrangThai('Chưa thấy tờ giấy — đưa cả 4 góc tờ phiếu vào khung hình, nền phía sau tối hơn giấy.')
+        if (!r.co)
+          setTrangThai(
+            matSau
+              ? 'Chưa thấy mép thẻ — đưa cả 4 góc MẶT SAU thẻ vào khung, nền phía sau tối hơn thẻ, hoặc bấm “Chụp mặt sau”.'
+              : 'Chưa thấy tờ giấy — đưa cả 4 góc tờ phiếu vào khung hình, nền phía sau tối hơn giấy.',
+          )
         else if (r.doNet < DO_NET_TOI_THIEU) setTrangThai('Ảnh hơi nhòe — giữ yên tay hoặc đưa giấy ra xa một chút để camera lấy nét.')
         else if (dem < KHUNG_ON_DINH) setTrangThai('Đã thấy tờ phiếu — giữ yên…')
         if (dem >= KHUNG_ON_DINH) {
@@ -328,11 +445,12 @@ export default function LapHoSoCamera() {
               g.fillText(nhan, a + 5, b - 7)
             }
           }
-          if (kh.bien) hop(kh.bien.hop, kh.bien.chac ? '#22c55e' : '#eab308', kh.bien.giaTri)
+          if (kh.bien) hop(kh.bien.hop, kh.bien.chac ? '#22c55e' : '#eab308', kh.bien.giaTri && dinhDangBienSo(kh.bien.giaTri))
           if (kh.cont) kh.cont.vung.forEach((vg, i) => hop(vg.hop, '#f97316', i === 0 ? kh.cont.giaTri : null))
         })
         const chot = (r.doiTuong || []).find((d) => d.daChot && r.vuaChot?.includes(d.ma))
         if (chot) {
+          setDeXuat(null)
           vongRef.current += 1
           let anh = null
           if (loai === 'bien-so' && kh.bien?.hop) anh = catVung(k.canvas, kh.bien.hop.map((x) => x * 1), 0.6)
@@ -344,14 +462,37 @@ export default function LapHoSoCamera() {
           const kq = { giaTri: chot.giaTri, anh, giay: chot.giayDenKhiChot, soKhung: chot.soKhungDongY }
           if (loai === 'bien-so') {
             setBien(kq)
-            setForm((f) => ({ ...f, bienSo: chot.giaTri }))
+            setForm((f) => ({ ...f, bienSo: dinhDangBienSo(chot.giaTri) }))
           } else setCont(kq)
-          setTrangThai(`Đã chốt ${chot.giaTri} sau ${chot.giayDenKhiChot} giây.`)
+          setTrangThai(`Đã chốt ${loai === 'bien-so' ? dinhDangBienSo(chot.giaTri) : chot.giaTri} sau ${chot.giayDenKhiChot} giây.`)
           goiApi('/api/ai-thi-giac/camera/' + encodeURIComponent(phien), { method: 'DELETE' }).catch(() => {})
           break
         }
         const dangDocDuoc = (r.doiTuong || []).find((d) => d.dangThay)
-        if (dangDocDuoc) setTrangThai(`Đang đọc ${dangDocDuoc.giaTri} — ${dangDocDuoc.soKhungDongY} khung khớp, giữ yên…`)
+        if (dangDocDuoc)
+          setTrangThai(
+            `Đang đọc ${loai === 'bien-so' ? dinhDangBienSo(dangDocDuoc.giaTri) : dangDocDuoc.giaTri} — ${dangDocDuoc.soKhungDongY} khung khớp, giữ yên…`,
+          )
+        // de xuat cho nguoi truc: chuoi dang doc dung mau (bien VN / ma container) + anh cat vung + do tin cay trung binh
+        const hopLeMau = (g) => (loai === 'bien-so' ? /^\d{2}[A-Z][A-Z0-9]?\d{3,6}$/ : /^[A-Z]{4}\d{7}$/).test(g || '')
+        if (dangDocDuoc && hopLeMau(dangDocDuoc.giaTri)) {
+          const p0 = (dangDocDuoc.phieu || [])[0]
+          let anhDx = null
+          if (loai === 'bien-so' && kh.bien?.hop) anhDx = catVung(k.canvas, kh.bien.hop, 0.6)
+          else if (kh.cont?.vung?.length) {
+            const vs = kh.cont.vung.map((vg) => vg.hop)
+            anhDx = catVung(k.canvas, [Math.min(...vs.map((h) => h[0])), Math.min(...vs.map((h) => h[1])), Math.max(...vs.map((h) => h[2])), Math.max(...vs.map((h) => h[3]))], 0.35)
+          }
+          setDeXuat((cu) => ({
+            loai,
+            phien,
+            giaTri: dangDocDuoc.giaTri,
+            soKhung: dangDocDuoc.soKhungDongY,
+            tc: p0 && p0.soKhung ? p0.trongSo / p0.soKhung : null,
+            giay: Math.round((performance.now() - t0) / 100) / 10,
+            anh: anhDx || (cu && cu.giaTri === dangDocDuoc.giaTri ? cu.anh : null) || k.anh,
+          }))
+        }
         const da = performance.now() - batDau
         if (da < 200) await cho(200 - da)
       }
@@ -419,15 +560,94 @@ export default function LapHoSoCamera() {
     setOnDinh(0)
     ve(0, 0, null)
     setTrangThai('')
-    const daCo = (b === 'phieu' && (phieu || dangDocRef.current)) || (b === 'bien' && bien) || (b === 'cont' && cont)
+    setDeXuat(null)
+    const daCo = (b === 'phieu' && ((phieu && !choMat) || dangDocRef.current)) || (b === 'bien' && bien) || (b === 'cont' && cont)
     const laCamera = b === 'phieu' || b === 'bien' || b === 'cont'
     if (!laCamera) dungCamera() // buoc can / luu khong can camera: tat han (den camera tat)
     else if (dangChay && !daCo) batVong(b)
     if (b === 'can') timPhieuCan()
   }
 
+  // ---------------------------------------------------------------- kho giay to
+  // Luu 1 ket qua doc vao kho giay to (/admin/giay-to). Da luu roi ma nay co ho so -> chi gan ho so (PUT), khong luu trung anh.
+  async function luuKho(doc, { vanBan, maTX } = {}) {
+    if (!doc?.anhPhang) return null
+    const cu = daKhoRef.current[doc.maDoc]
+    if (cu && !maTX) return cu.id
+    setDangLuuKho(true)
+    try {
+      if (cu) {
+        await goiApi('/api/giay-to-quet/' + cu.id, { method: 'PUT', body: { tieuDe: cu.tieuDe, vanBan: cu.vanBan, maTX } })
+        return cu.id
+      }
+      const t = doc.truong || {}
+      const vb = (vanBan ?? doc.vanBan ?? '').trim() || null
+      const tieuDe = (t.hoTen || (vb || '').split('\n')[0] || doc.tenLoai || '').slice(0, 150)
+      const kq = await goiApi('/api/giay-to-quet', {
+        method: 'POST',
+        body: {
+          loai: ['phieu', 'cccd_mat_truoc', 'cccd_mat_sau', 'gplx', 'van_ban', 'khac'].includes(doc.loai) ? doc.loai : 'khac',
+          anh: doc.anhPhang,
+          tieuDe,
+          vanBan: vb,
+          noiDung: JSON.stringify({ truong: doc.truong, canhBao: doc.canhBao, moHinh: doc.moHinh, msDoc: doc.msDoc, netChu: doc.netChu }),
+          maTX: maTX ?? null,
+        },
+      })
+      daKhoRef.current = { ...daKhoRef.current, [doc.maDoc]: { id: kq.id, tieuDe, vanBan: vb } }
+      setDaKho(daKhoRef.current)
+      if (!maTX) bao.thanhCong(kq.thongBao || 'Đã lưu vào kho giấy tờ.')
+      return kq.id
+    } catch (e) {
+      bao.loi((maTX ? 'Hồ sơ đã lưu nhưng chưa đưa được ảnh vào kho giấy tờ: ' : '') + (e.message || 'Lưu vào kho giấy tờ thất bại.'))
+      return null
+    } finally {
+      setDangLuuKho(false)
+    }
+  }
+
+  const luuKhoGiayThe = async () => {
+    for (const d of [phieu, phieuSau]) if (d?.anhPhang) await luuKho(d)
+  }
+
+  const xoaMatThe = () => {
+    setPhieuSau(null)
+    setChoMat('')
+    matRef.current = ''
+  }
+
+  const boQuaMatSau = () => {
+    vongRef.current += 1 // dung vong chup
+    xoaMatThe()
+    setOnDinh(0)
+    ve(0, 0, null)
+    setTrangThai('Đã bỏ qua mặt sau — nhập ngày cấp CCCD bằng tay nếu cần.')
+  }
+
+  // nguoi truc nhin bien / ma that, thay khop chuoi AI dang doc -> chot tay (ghi ro la xac nhan tay trong ho so)
+  const xacNhanDeXuat = () => {
+    const d = deXuat
+    if (!d) return
+    vongRef.current += 1 // dung vong nhan dien
+    const kq = { giaTri: d.giaTri, anh: d.anh, giay: d.giay, soKhung: d.soKhung, xacNhanTay: true, doTinCay: d.tc }
+    if (d.loai === 'bien-so') {
+      setBien(kq)
+      setForm((f) => ({ ...f, bienSo: dinhDangBienSo(d.giaTri) }))
+    } else setCont(kq)
+    setDeXuat(null)
+    ve(0, 0, null)
+    setTrangThai(`Đã xác nhận ${d.loai === 'bien-so' ? dinhDangBienSo(d.giaTri) : d.giaTri} (người trực đối chiếu) sau ${d.giay} giây.`)
+    goiApi('/api/ai-thi-giac/camera/' + encodeURIComponent(d.phien), { method: 'DELETE' }).catch(() => {})
+  }
+
   const lamLai = (b) => {
-    if (b === 'phieu') setPhieu(null)
+    setDeXuat(null)
+    if (b === 'phieu') {
+      setPhieu(null)
+      xoaMatThe()
+      setDocCuoi(null)
+      setVanBanSua('')
+    }
     if (b === 'bien') setBien(null)
     if (b === 'cont') setCont(null)
     if (dangChay) batVong(b)
@@ -494,19 +714,30 @@ export default function LapHoSoCamera() {
       const maTX = kq.id
       if (daGuiRef.current.maTX !== maTX) daGuiRef.current = { maTX, loai: new Set() }
       const da = daGuiRef.current.loai
-      const them = async (body) => {
-        if (da.has(body.loai)) return // da luu o lan bam truoc (loi o tai lieu sau) -> khong them ban sao
+      // khoa: chong luu trung khi bam Luu lai (2 mat the CCCD cung loai PhieuThongTin nen can khoa rieng)
+      const them = async ({ khoa, ...body }) => {
+        const k = khoa || body.loai
+        if (da.has(k)) return // da luu o lan bam truoc (loi o tai lieu sau) -> khong them ban sao
         await goiApi('/api/ho-so-tai-xe/' + maTX + '/tai-lieu', { method: 'POST', body })
-        da.add(body.loai)
+        da.add(k)
       }
       if (phieu?.anhPhang)
         await them({
           loai: 'PhieuThongTin',
+          giaTri: phieu.loai === 'cccd_mat_truoc' ? 'Mặt trước CCCD' : undefined,
           anh: phieu.anhPhang,
           noiDung: JSON.stringify({ truong: phieu.truong, canhBao: phieu.canhBao, moHinh: phieu.moHinh, msDoc: phieu.msDoc }),
         })
-      if (bien?.anh) await them({ loai: 'BienSo', giaTri: bien.giaTri, anh: bien.anh, noiDung: JSON.stringify({ giayChot: bien.giay, soKhung: bien.soKhung }) })
-      if (cont?.anh) await them({ loai: 'Container', giaTri: cont.giaTri, anh: cont.anh, noiDung: JSON.stringify({ giayChot: cont.giay, soKhung: cont.soKhung }) })
+      if (phieuSau?.anhPhang)
+        await them({
+          khoa: 'PhieuMatSau',
+          loai: 'PhieuThongTin',
+          giaTri: 'Mặt sau CCCD',
+          anh: phieuSau.anhPhang,
+          noiDung: JSON.stringify({ mat: 'sau', truong: phieuSau.truong, canhBao: phieuSau.canhBao, moHinh: phieuSau.moHinh, msDoc: phieuSau.msDoc }),
+        })
+      if (bien?.anh) await them({ loai: 'BienSo', giaTri: bien.giaTri, anh: bien.anh, noiDung: JSON.stringify({ giayChot: bien.giay, soKhung: bien.soKhung, xacNhanTay: !!bien.xacNhanTay, doTinCay: bien.doTinCay ?? null }) })
+      if (cont?.anh) await them({ loai: 'Container', giaTri: cont.giaTri, anh: cont.anh, noiDung: JSON.stringify({ giayChot: cont.giay, soKhung: cont.soKhung, xacNhanTay: !!cont.xacNhanTay, doTinCay: cont.doTinCay ?? null }) })
       const so = (x) => (x === '' || x == null ? null : Number(x))
       if (can.tongKg || can.biKg || can.hangKg || hangTinh != null)
         await them({
@@ -517,6 +748,8 @@ export default function LapHoSoCamera() {
           canHangKg: so(can.hangKg) ?? hangTinh,
           soPhieuCan: can.soPhieuCan || null,
         })
+      // luu luon anh giay vao kho giay to, gan vao ho so vua lap (loi o day khong lam hong ho so da luu)
+      for (const d of [phieu, phieuSau]) if (d?.anhPhang) await luuKho(d, { maTX })
       setDaLuu({ maTX, hoTen: form.hoTen || form.soGiayTo })
       bao.thanhCong(kq.thongBao || 'Đã lưu hồ sơ.')
       dungCamera()
@@ -529,6 +762,9 @@ export default function LapHoSoCamera() {
 
   const lapMoi = () => {
     setPhieu(null)
+    xoaMatThe()
+    setDocCuoi(null)
+    setVanBanSua('')
     setBien(null)
     setCont(null)
     setForm(FORM_RONG)
@@ -543,6 +779,12 @@ export default function LapHoSoCamera() {
   const xong = { phieu: !!phieu, bien: !!bien, cont: !!cont, can: !!(can.tongKg || can.hangKg), luu: !!daLuu }
   const chiSo = BUOC.findIndex((b) => b.ma === buoc)
   const coCamera = buoc === 'phieu' || buoc === 'bien' || buoc === 'cont'
+  // mat sau da cho ngay cap -> bo canh bao "ngay cap khong hop ly" cua mat truoc (mat truoc khong in ngay cap)
+  const canhBaoPhieu = [
+    ...(phieu?.canhBao || []).filter((c) => !(phieuSau?.truong?.ngayCapCCCD && c.startsWith('Ngày cấp CCCD'))),
+    ...(phieuSau?.canhBao || []).map((c) => 'Mặt sau: ' + c),
+  ]
+  const haiMat = !!(phieu?.anhPhang && phieuSau?.anhPhang)
 
   return (
     <div className="tx-lap-ho-so">
@@ -561,7 +803,7 @@ export default function LapHoSoCamera() {
       {daLuu ? (
         <TheNoiDung tieuDe="Đã lưu hồ sơ" icon="bi-check2-circle">
           <p className="mb-3">
-            Hồ sơ của <b>{daLuu.hoTen}</b> đã lưu kèm ảnh phiếu thông tin
+            Hồ sơ của <b>{daLuu.hoTen}</b> đã lưu kèm {phieuSau ? 'ảnh 2 mặt thẻ CCCD' : 'ảnh phiếu thông tin'}
             {bien ? ', ảnh biển số' : ''}
             {cont ? ', ảnh mã container' : ''}
             {xong.can ? ' và thông tin cân xe' : ''}.
@@ -604,10 +846,15 @@ export default function LapHoSoCamera() {
                         ))}
                       </select>
                     )}
-                    {buoc === 'phieu' && dangChay && !phieu && (
+                    {buoc === 'phieu' && dangChay && (!phieu || choMat) && (
                       <button type="button" className="btn btn-sm btn-outline-secondary ms-auto" disabled={dangDoc} onClick={chupNgay}>
-                        <i className="bi bi-camera me-1" />
-                        Chụp ngay
+                        <i className={'bi me-1 ' + (choMat === 'sau' ? 'bi-arrow-repeat' : 'bi-camera')} />
+                        {choMat === 'sau' ? 'Chụp mặt sau' : 'Chụp ngay'}
+                      </button>
+                    )}
+                    {buoc === 'phieu' && choMat === 'sau' && (
+                      <button type="button" className="btn btn-sm btn-outline-secondary" disabled={dangDoc} onClick={boQuaMatSau}>
+                        Bỏ qua mặt sau
                       </button>
                     )}
                   </div>
@@ -626,13 +873,13 @@ export default function LapHoSoCamera() {
                             : 'Đưa mã số container vào khung hình.'}
                       </div>
                     )}
-                    {buoc === 'phieu' && dangChay && !phieu && onDinh > 0 && (
+                    {buoc === 'phieu' && dangChay && (!phieu || choMat) && onDinh > 0 && (
                       <div className="tx-on-dinh" style={{ '--tx-on-dinh': onDinh }} aria-label="Đang giữ yên" />
                     )}
                     {dangDoc && (
                       <div className="cs-camera-trong tx-dang-doc">
                         <span className="spinner-border mb-2" />
-                        AI đang đọc tờ phiếu… {giayDoc > 0 && <span className="ms-1">{giayDoc} giây</span>}
+                        {choMat === 'sau' ? 'AI đang đọc mặt sau thẻ…' : 'AI đang đọc tờ phiếu…'} {giayDoc > 0 && <span className="ms-1">{giayDoc} giây</span>}
                         <div className="small opacity-75 mt-1">Ảnh đã chụp xong — có thể cất tờ giấy và sang bước Biển số trong lúc chờ.</div>
                       </div>
                     )}
@@ -700,10 +947,11 @@ export default function LapHoSoCamera() {
                       <b>{form.hoTen || '—'}</b>, CCCD {form.soGiayTo || 'chưa có (bắt buộc)'}
                     </li>
                     <li className={phieu ? 'co' : 'thieu'}>
-                      <i className={'bi ' + (phieu ? 'bi-check-circle-fill' : 'bi-dash-circle')} /> Ảnh phiếu thông tin {phieu ? '' : '(chưa chụp)'}
+                      <i className={'bi ' + (phieu ? 'bi-check-circle-fill' : 'bi-dash-circle')} /> Ảnh phiếu thông tin{' '}
+                      {phieu ? (phieuSau ? '(2 mặt thẻ CCCD)' : '') : '(chưa chụp)'}
                     </li>
                     <li className={bien ? 'co' : 'thieu'}>
-                      <i className={'bi ' + (bien ? 'bi-check-circle-fill' : 'bi-dash-circle')} /> Ảnh biển số {bien ? bien.giaTri : '(chưa có)'}
+                      <i className={'bi ' + (bien ? 'bi-check-circle-fill' : 'bi-dash-circle')} /> Ảnh biển số {bien ? dinhDangBienSo(bien.giaTri) : '(chưa có)'}
                     </li>
                     <li className={cont ? 'co' : 'thieu'}>
                       <i className={'bi ' + (cont ? 'bi-check-circle-fill' : 'bi-dash-circle')} /> Ảnh mã container {cont ? cont.giaTri : '(chưa có)'}
@@ -725,17 +973,91 @@ export default function LapHoSoCamera() {
           <div className="col-12 col-xl-5">
             {buoc === 'phieu' && (
               <TheNoiDung tieuDe="Thông tin đọc được" icon="bi-person-lines-fill">
-                {phieu?.anhPhang && (
-                  <button type="button" className="tx-nut-anh d-block w-100 mb-2" title="Xem ảnh lớn" onClick={() => setXemAnh(phieu.anhPhang)}>
-                    <img className="tx-anh-phieu" src={phieu.anhPhang} alt="Tờ phiếu thông tin đã làm phẳng" />
-                  </button>
+                {docCuoi && (
+                  <div className="d-flex flex-wrap align-items-center gap-2 small mb-2" aria-live="polite">
+                    <span className={'badge fs-6 fw-semibold ' + (MAU_LOAI[docCuoi.loai] || 'text-bg-secondary')}>
+                      <i className={'bi me-1 ' + (ICON_LOAI[docCuoi.loai] || 'bi-file-earmark')} />
+                      {docCuoi.tenLoai || docCuoi.loai}
+                    </span>
+                    <span className="text-body-secondary">
+                      AI nhận diện lần chụp gần nhất · {((docCuoi.ms || 0) / 1000).toFixed(1)} giây
+                      {docCuoi.netChu != null && <> · {docCuoi.netChu} nét chữ</>}
+                    </span>
+                  </div>
                 )}
-                {phieu?.canhBao?.length > 0 && (
+                {docCuoi?.loai === 'giay_trang' && (
                   <div className="alert alert-warning small py-2">
-                    {phieu.canhBao.map((c) => (
+                    <i className="bi bi-file-earmark me-1" />
+                    <b>Không có chữ trên giấy.</b> Đây là giấy trắng hoặc mặt không có chữ — đưa mặt có chữ vào camera.
+                  </div>
+                )}
+                {(docCuoi?.loai === 'van_ban' || docCuoi?.loai === 'khac') && (
+                  <div className="mb-3">
+                    {docCuoi.anhPhang && (
+                      <button type="button" className="tx-nut-anh d-block w-100 mb-2" title="Xem ảnh lớn" onClick={() => setXemAnh(docCuoi.anhPhang)}>
+                        <img className="tx-anh-phieu" src={docCuoi.anhPhang} alt="Tờ giấy vừa chụp" />
+                      </button>
+                    )}
+                    <label className="form-label small mb-1" htmlFor="hs-van-ban">
+                      Chữ đọc được trên giấy (chép nguyên văn — sửa nếu AI chép sai)
+                    </label>
+                    <textarea
+                      id="hs-van-ban"
+                      className="form-control form-control-sm"
+                      rows={4}
+                      value={vanBanSua}
+                      placeholder={docCuoi.loai === 'khac' ? 'AI không đọc được chữ nào trên giấy này' : ''}
+                      onChange={(e) => setVanBanSua(e.target.value)}
+                    />
+                    <div className="d-flex flex-wrap gap-2 mt-2">
+                      <button type="button" className="btn btn-sm btn-primary" disabled={dangLuuKho || !!daKho[docCuoi.maDoc]} onClick={() => luuKho(docCuoi, { vanBan: vanBanSua })}>
+                        <i className="bi bi-folder-plus me-1" />
+                        {daKho[docCuoi.maDoc] ? 'Đã lưu vào kho' : 'Lưu vào kho giấy tờ'}
+                      </button>
+                      <Link className="btn btn-sm btn-outline-secondary" to="/admin/giay-to">
+                        <i className="bi bi-folder2-open me-1" />
+                        Mở kho giấy tờ
+                      </Link>
+                    </div>
+                  </div>
+                )}
+                {(phieu?.anhPhang || phieuSau?.anhPhang) && (
+                  <div className={haiMat ? 'row g-2 mb-2' : 'mb-2'}>
+                    {[
+                      [phieu, phieuSau ? 'Mặt trước' : ''],
+                      [phieuSau, 'Mặt sau'],
+                    ]
+                      .filter(([x]) => x?.anhPhang)
+                      .map(([x, nhan]) => (
+                        <div key={nhan || 'phieu'} className={haiMat ? 'col-6' : ''}>
+                          <button type="button" className="tx-nut-anh d-block w-100" title="Xem ảnh lớn" onClick={() => setXemAnh(x.anhPhang)}>
+                            <img className="tx-anh-phieu" src={x.anhPhang} alt={(nhan ? nhan + ' thẻ CCCD' : 'Tờ phiếu thông tin') + ' đã làm phẳng'} />
+                          </button>
+                          {nhan && <div className="small text-body-secondary text-center mt-1">{nhan}</div>}
+                        </div>
+                      ))}
+                  </div>
+                )}
+                {choMat && (
+                  <div className="alert alert-info small py-2">
+                    <i className="bi bi-arrow-repeat me-1" />
+                    {choMat === 'sau'
+                      ? 'Đã đọc mặt trước thẻ CCCD — lật thẻ, đưa MẶT SAU vào camera để lấy ngày cấp.'
+                      : 'Đã đọc mặt sau — đưa MẶT TRƯỚC thẻ vào camera để lấy họ tên, số CCCD, ngày sinh.'}
+                  </div>
+                )}
+                {canhBaoPhieu.length > 0 && (
+                  <div className="alert alert-warning small py-2">
+                    {canhBaoPhieu.map((c) => (
                       <div key={c}>{c}</div>
                     ))}
                   </div>
+                )}
+                {docCuoi?.vanBanTho && (
+                  <details className="small mb-2">
+                    <summary>Kết quả AI trả về (nguyên văn)</summary>
+                    <pre className="tx-van-ban-tho mb-0">{docCuoi.vanBanTho.replace(/^```\w*\s*|\s*```$/g, '').trim()}</pre>
+                  </details>
                 )}
                 <div className="row g-2">
                   {[
@@ -767,6 +1089,18 @@ export default function LapHoSoCamera() {
                       Chụp lại
                     </button>
                   )}
+                  {(phieu?.anhPhang || phieuSau?.anhPhang) && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-primary"
+                      disabled={dangLuuKho || [phieu, phieuSau].every((d) => !d?.anhPhang || daKho[d.maDoc])}
+                      onClick={luuKhoGiayThe}
+                      title="Lưu ảnh giấy tờ vào kho ngay, chưa cần lập hồ sơ (lưu hồ sơ ở bước 5 cũng tự đưa vào kho)"
+                    >
+                      <i className="bi bi-folder-plus me-1" />
+                      {[phieu, phieuSau].every((d) => !d?.anhPhang || daKho[d.maDoc]) ? 'Đã lưu vào kho' : 'Lưu vào kho'}
+                    </button>
+                  )}
                   <button type="button" className="btn btn-sm btn-primary ms-auto" onClick={() => sangBuoc('bien')}>
                     Tiếp: biển số xe
                   </button>
@@ -779,9 +1113,13 @@ export default function LapHoSoCamera() {
                 {(buoc === 'bien' ? bien : cont) ? (
                   <>
                     <img className="tx-anh-cat mb-2" src={(buoc === 'bien' ? bien : cont).anh} alt={'Ảnh ' + (buoc === 'bien' ? 'biển số' : 'mã container')} />
-                    <div className="fs-3 cs-ma">{(buoc === 'bien' ? bien : cont).giaTri}</div>
+                    <div className="fs-3 cs-ma">{buoc === 'bien' ? dinhDangBienSo(bien.giaTri) : cont.giaTri}</div>
                     <div className="small text-body-secondary mb-3">
-                      Chốt sau {(buoc === 'bien' ? bien : cont).giay} giây, {(buoc === 'bien' ? bien : cont).soKhung} khung đồng ý.
+                      {(buoc === 'bien' ? bien : cont).xacNhanTay
+                        ? `Người trực xác nhận sau ${(buoc === 'bien' ? bien : cont).giay} giây (AI đọc ${(buoc === 'bien' ? bien : cont).soKhung} khung khớp${
+                            (buoc === 'bien' ? bien : cont).doTinCay != null ? ', độ tin cậy ' + (buoc === 'bien' ? bien : cont).doTinCay.toFixed(2) : ''
+                          }).`
+                        : `AI tự chốt sau ${(buoc === 'bien' ? bien : cont).giay} giây, ${(buoc === 'bien' ? bien : cont).soKhung} khung đồng ý.`}
                     </div>
                     <div className="d-flex gap-2">
                       <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => lamLai(buoc)}>
@@ -795,7 +1133,31 @@ export default function LapHoSoCamera() {
                   </>
                 ) : (
                   <>
-                    <p className="small text-body-secondary">Chưa chốt được. Giữ camera hướng vào {buoc === 'bien' ? 'biển số' : 'mã container'} 1–2 giây.</p>
+                    {deXuat && deXuat.loai === (buoc === 'bien' ? 'bien-so' : 'container') ? (
+                      <div className="alert alert-warning small py-2">
+                        <div>
+                          AI đang đọc: <span className="fs-4 fw-bold cs-ma ms-1">{buoc === 'bien' ? dinhDangBienSo(deXuat.giaTri) : deXuat.giaTri}</span>
+                        </div>
+                        <div className="mb-2">
+                          {deXuat.soKhung} khung khớp
+                          {deXuat.tc != null &&
+                            (deXuat.tc < 0.5 ? (
+                              <b className="text-danger"> · độ tin cậy thấp {deXuat.tc.toFixed(2)}, dễ đọc nhầm</b>
+                            ) : (
+                              <> · độ tin cậy {deXuat.tc.toFixed(2)}</>
+                            ))}{' '}
+                          — chưa đủ chắc để tự chốt. Nhìn{' '}
+                          {buoc === 'bien' ? 'biển số' : 'mã container'} thật: đúng thì bấm Xác nhận; sai thì đưa lại gần, giữ thẳng, tránh lóa.
+                        </div>
+                        {deXuat.anh && <img className="tx-anh-cat mb-2" src={deXuat.anh} alt={'Vùng ' + (buoc === 'bien' ? 'biển số' : 'mã container') + ' AI đang đọc'} />}
+                        <button type="button" className="btn btn-sm btn-warning" onClick={xacNhanDeXuat}>
+                          <i className="bi bi-check2-circle me-1" />
+                          Xác nhận {buoc === 'bien' ? dinhDangBienSo(deXuat.giaTri) : deXuat.giaTri}
+                        </button>
+                      </div>
+                    ) : (
+                      <p className="small text-body-secondary">Chưa chốt được. Giữ camera hướng vào {buoc === 'bien' ? 'biển số' : 'mã container'} 1–2 giây.</p>
+                    )}
                     <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => sangBuoc(buoc === 'bien' ? 'cont' : 'can')}>
                       Bỏ qua bước này
                     </button>

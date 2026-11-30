@@ -5,11 +5,13 @@ import { useApi } from '../../api/useApi'
 import { BaoLoi, DangTai, TheNoiDung, useXacNhan } from '../../components/ui'
 import { useThaoTac } from '../../hooks/useThaoTac'
 import { dinhDangNgay, dinhDangNgayGio, dinhDangSo } from '../../utils/dinhDang'
+import GiayToTaiXe from './GiayToTaiXe'
 import XemAnhLon from './XemAnhLon'
 import './tai-xe.css'
 
 /**
  * HO SO TAI XE (23/11/2026) — ly lich + giay to da chup:
+ *   - giay to cua tai xe (01/12/2026): giay tai xe dua / giay di kem container, chup bang camera ngay tai trang nay
  *   - anh to phieu thong tin (da lam phang) + cac truong AI doc duoc
  *   - anh bien so, anh ma container chup tu camera luc lap ho so
  *   - can xe: khoi luong nhap / lay tu phieu can + cac phieu can cua tram can theo bien so / container
@@ -218,6 +220,8 @@ function HoSoTaiXe({ id }) {
 
         <div className="col-12 col-lg-7">
           {tl.loi && <BaoLoi loi={tl.loi} thuLai={tl.taiLai} />}
+
+          <GiayToTaiXe taiXe={t} xem={xem} />
 
           <TheNoiDung tieuDe="Phiếu thông tin đã chụp" icon="bi-file-earmark-person">
             {phieu.length === 0 ? (

@@ -34,6 +34,7 @@ export const NHOM_MENU = [
       { den: '/admin/taixe/quet', ten: 'Quét CCCD tài xế', icon: 'bi-person-vcard', nhan: 'QR' },
       { den: '/admin/taixe/camera', ten: 'Lập hồ sơ bằng camera', icon: 'bi-camera-video', nhan: 'AI' },
       { den: '/admin/taixe', ten: 'Hồ sơ tài xế', icon: 'bi-person-badge' },
+      { den: '/admin/giay-to', ten: 'Kho giấy tờ đã quét', icon: 'bi-folder2-open', nhan: 'MỚI' },
       { den: '/admin/gate/hosoxe', ten: 'Hồ sơ xe · tài xế', icon: 'bi-truck', nhan: '360°' },
       { den: '/admin/gate', ten: 'Cổng thông minh', icon: 'bi-upc-scan', nhan: 'ALPR' },
       { den: '/admin/doi-chieu-container', ten: 'Chống tráo container', icon: 'bi-shield-exclamation', nhan: 'AI' },

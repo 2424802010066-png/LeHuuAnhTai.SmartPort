@@ -246,6 +246,7 @@
       "duongDan": [
         "/api/cong",
         "/api/doi-soat-cong",
+        "/api/giay-to-quet",
         "/api/ho-so-tai-xe",
         "/api/ho-so-xe",
         "/api/kho-chung-tu",
@@ -258,6 +259,7 @@
       "soHuu": [
         "ChungTu",
         "DemXeCong",
+        "GiayToQuet",
         "LenhGiaoNhan",
         "PhieuCan",
         "TaiLieuTaiXe",

@@ -25,6 +25,12 @@ import re
 import nhan_dien_video as ndv
 
 # Tham so chot — chon tren tap VAL bang danh_gia_camera.py (xem ghi chu o cuoi tep do)
+# Luat "dong thuan manh" (dong_thuan / ty_le_dong_thuan / tc_dong_thuan, xem DoiTuongCamera.danh_gia) da thu 01/12/2026
+# va KHONG BAT: khung "doan" (chua vuot nguong tin cay) trong du lieu camera ghi lai dung rat it — bien so tc 0,83-0,86
+# chi dung ~75%, duoi 0,7 dung 0-30%; container doan du so kiem tra ISO hop le chi dung ~58%. Anh DUNG YEN truoc camera
+# (bien tren man hinh dien thoai) cho cac khung gan nhu y het nen "N khung dong y" chi la 1 lan doc lap lai -> thu that:
+# bien 59D231916 lam mo bi chot nham 59P231916 (tin cay 0,15). Thay vao do giao dien hien ngay chuoi dang doc + do tin cay
+# va cho nguoi truc bam "Xac nhan" khi nhin thay khop (LapHoSoCamera.jsx); tu chot van chi khi co khung chac chan.
 CHOT = {
     "bien-so": dict(dong_y=2, ty_le=0.6, chac=1),
     "container": dict(dong_y=2, ty_le=0.6, chac=1),
@@ -118,6 +124,18 @@ class DoiTuongCamera:
                 c, w, n, chac, cach = g, w_cung, sum(p[1] for p in cung), sum(p[2] for p in cung), "gop-ky-tu"
         ty = w / tong if tong > 0 else 0.0
         du = n >= ch["dong_y"] and ty >= ch["ty_le"] and chac >= ch["chac"] and hop_le(self.loai, c)
+        if not du and ch.get("dong_thuan"):
+            # DONG THUAN MANH (01/12/2026): chua khung nao vuot nguong tin cay (bien tren man hinh dien thoai, loa, o xa...)
+            # nhung >= dong_thuan khung doc ra DUNG CUNG 1 CHUOI hop le, chiem >= ty_le_dong_thuan tong phieu -> chot.
+            # Chi dung chuoi thang NGUYEN VAN (khong dung chuoi gop ky tu). Do tren VAL / TEST: xem danh_gia_camera.py.
+            c0 = self.thang()
+            w0, n0, chac0 = self.phieu[c0]
+            # + do tin cay TRUNG BINH cua cac khung do >= tc_dong_thuan: anh DUNG YEN truoc camera (bien tren man hinh dien
+            # thoai) cho cac khung gan nhu y het -> "4 khung dong y" chi la 1 lan doc lap lai; doc mo (vd 59P thay 59D,
+            # tin cay 0,15) khong duoc chot nham (do 01/12/2026)
+            if (n0 >= ch["dong_thuan"] and tong > 0 and w0 / tong >= ch["ty_le_dong_thuan"]
+                    and w0 / n0 >= ch.get("tc_dong_thuan", 0.0) and hop_le(self.loai, c0)):
+                c, n, chac, ty, du, cach = c0, n0, chac0, w0 / tong, True, "dong-thuan"
         return c, du, dict(soKhungDongY=n, tyLePhieu=round(ty, 3), soKhungChac=chac, cach=cach)
 
     def cap_nhat_chot(self, t, ch, gop_ky_tu=GOP_KY_TU):

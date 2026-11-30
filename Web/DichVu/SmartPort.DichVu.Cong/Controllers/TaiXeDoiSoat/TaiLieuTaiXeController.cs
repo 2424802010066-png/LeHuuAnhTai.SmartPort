@@ -254,7 +254,7 @@ namespace SmartPort.Api.Controllers.TaiXeDoiSoat
         };
 
         /// <summary>"data:image/jpeg;base64,...." -> (byte, kieu MIME); null neu khong phai data URL anh base64 hop le</summary>
-        private static (byte[] Byte, string Loai)? TachDataUrl(string anh)
+        internal static (byte[] Byte, string Loai)? TachDataUrl(string anh)
         {
             if (string.IsNullOrEmpty(anh) || !anh.StartsWith("data:image/")) return null;
             var phay = anh.IndexOf(',');
@@ -272,7 +272,7 @@ namespace SmartPort.Api.Controllers.TaiXeDoiSoat
             }
         }
 
-        private static bool DungChuKy(byte[] b, string loai) => loai switch
+        internal static bool DungChuKy(byte[] b, string loai) => loai switch
         {
             "image/jpeg" => b.Length > 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF,
             "image/png" => b.Length > 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47,

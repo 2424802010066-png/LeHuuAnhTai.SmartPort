@@ -56,3 +56,18 @@ export function thoiGianTruoc(v) {
   if (giay < 172800) return 'hôm qua'
   return dinhDangNgay(v)
 }
+
+/**
+ * Bien so VN dang chuan hoa ("84B136217", "51C63872", "60LD00584") -> dang in tren bien:
+ * xe may (seri chu + so, 5 so) "84-B1 362.17"; o to 5 so "51C-638.72", 4 so "51C-1234", seri 2 chu "60LD-005.84".
+ * Chuoi 8 ky tu kieu "59F16711" mac dinh la o to (xe qua cong cang da so la xe tai, dau keo). Khong khop mau -> giu nguyen.
+ * Chi de HIEN THI: may chu so sanh bien so sau khi bo dau "-", "." va khoang trang nen luu dang nao cung khop.
+ */
+export function dinhDangBienSo(v) {
+  const s = String(v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+  let m = /^(\d{2})([A-Z])(\d)(\d{5})$/.exec(s)
+  if (m) return `${m[1]}-${m[2]}${m[3]} ${m[4].slice(0, 3)}.${m[4].slice(3)}`
+  m = /^(\d{2})([A-Z]{1,2})(\d{4,5})$/.exec(s)
+  if (m) return `${m[1]}${m[2]}-${m[3].length === 5 ? m[3].slice(0, 3) + '.' + m[3].slice(3) : m[3]}`
+  return v ?? ''
+}

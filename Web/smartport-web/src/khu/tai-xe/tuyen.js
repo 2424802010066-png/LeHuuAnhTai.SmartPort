@@ -8,5 +8,6 @@ export default [
   { duong: '/admin/taixe/quet', trang: lazy(() => import('./QuetGiayTo')), ten: 'Quét giấy tờ tài xế' },
   { duong: '/admin/taixe/camera', trang: lazy(() => import('./LapHoSoCamera')), ten: 'Lập hồ sơ tài xế bằng camera' },
   { duong: '/admin/taixe/:id', trang: lazy(() => import('./ChiTietTaiXe')), ten: 'Hồ sơ tài xế' },
+  { duong: '/admin/giay-to', trang: lazy(() => import('./KhoGiayTo')), ten: 'Kho giấy tờ đã quét' },
   { duong: '/admin/doisoatcong', trang: lazy(() => import('./DoiSoatCong')), ten: 'Đối soát cổng' },
 ]

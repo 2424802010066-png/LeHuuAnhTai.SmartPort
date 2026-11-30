@@ -78,6 +78,7 @@ namespace SmartPort.Models
         public DbSet<DemXeCong> DemXeCongs { get; set; }
         public DbSet<TaiXe> TaiXes { get; set; }
         public DbSet<TaiLieuTaiXe> TaiLieuTaiXes { get; set; }
+        public DbSet<GiayToQuet> GiayToQuets { get; set; }
         public DbSet<XungDemXe> XungDemXes { get; set; }
         public DbSet<CauHinhAgent> CauHinhAgents { get; set; }
         public DbSet<NhatKyAgent> NhatKyAgents { get; set; }

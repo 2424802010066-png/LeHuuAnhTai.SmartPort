@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { goiApi } from '../../api/client'
+import { dinhDangBienSo } from '../../utils/dinhDang'
 import { NhanTrangThai, TheNoiDung } from '../../components/ui'
 import { MAU_BIEN_CHAC, MAU_BIEN_NGHI, MAU_LOP, veKhung } from './aiMau'
 
@@ -86,7 +87,7 @@ export default function AiCamera({ tatDichVu }) {
         veKhung(g, [x1, y1, x1, y1], '#dc2626', kh.cont.giaTri, 16)
       }
     }
-    if (kh.bien) veKhung(g, doi(kh.bien.hop), kh.bien.chac ? MAU_BIEN_CHAC : MAU_BIEN_NGHI, kh.bien.giaTri ?? 'biển số', 16)
+    if (kh.bien) veKhung(g, doi(kh.bien.hop), kh.bien.chac ? MAU_BIEN_CHAC : MAU_BIEN_NGHI, kh.bien.giaTri ? dinhDangBienSo(kh.bien.giaTri) : 'biển số', 16)
   }, [])
 
   const dungCamera = useCallback(() => {
@@ -288,7 +289,7 @@ export default function AiCamera({ tatDichVu }) {
             {moiNhat && dangChay && (
               <div className="cs-camera-chot" key={moiNhat.ma + moiNhat.giaTri}>
                 <i className={'bi ' + (moiNhat.loai === 'container' ? 'bi-box-seam' : 'bi-car-front')} />
-                <span className="cs-ma">{moiNhat.giaTri}</span>
+                <span className="cs-ma">{moiNhat.loai === 'container' ? moiNhat.giaTri : dinhDangBienSo(moiNhat.giaTri)}</span>
               </div>
             )}
           </div>
@@ -318,7 +319,7 @@ export default function AiCamera({ tatDichVu }) {
                 <li key={d.ma} className={d.dangThay ? 'dang-thay' : ''}>
                   <div className="d-flex align-items-center gap-2">
                     <i className={'bi ' + (d.loai === 'container' ? 'bi-box-seam text-warning' : 'bi-car-front text-success')} />
-                    <span className="fs-4 cs-ma">{d.giaTri}</span>
+                    <span className="fs-4 cs-ma">{d.loai === 'container' ? d.giaTri : dinhDangBienSo(d.giaTri)}</span>
                     <NhanTrangThai giaTri="Đã chốt" mau="ok" />
                   </div>
                   <div className="small text-body-secondary">
@@ -337,7 +338,7 @@ export default function AiCamera({ tatDichVu }) {
             <ul className="list-unstyled mb-0 cs-cam-ds">
               {dangDoc.map((d) => (
                 <li key={d.ma}>
-                  <span className="cs-ma">{d.giaTri}</span>{' '}
+                  <span className="cs-ma">{d.loai === 'container' ? d.giaTri : dinhDangBienSo(d.giaTri)}</span>{' '}
                   <span className="small text-body-secondary">
                     {d.soKhungDongY} khung khớp · {Math.round(100 * d.tyLePhieu)}% phiếu
                   </span>
