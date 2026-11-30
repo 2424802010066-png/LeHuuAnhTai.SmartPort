@@ -1,68 +1,276 @@
 /* ==========================================================================
-   Website cong khai SmartPort — khung trang, trang chu, gioi thieu, lien he, PortBot.
-   Moi lop deu co tien to "ck-" de khong dung voi khu khac.
-   Mau lay tu bien dung chung (--sp-*) nen tu dep ca giao dien SANG va TOI.
+   WEBSITE CONG KHAI SMARTPORT — ban thiet ke 23/11/2026
+   Chat lieu lay tu chinh cang container Cat Lai:
+     - mau: xanh nuoc bien dem (dau trang toi, chan trang, tieu de), cam cau bo — mau son cua cau STS — chi danh
+       cho hanh dong chinh, xanh thep cho lien ket, nen sang mau be tong;
+     - chu: Barlow (ho chu goc tu bien chi dan giao thong cong cong) + Barlow Condensed cho tieu de, so lieu,
+       ma chuyen tau, ma container — giong chu son tren vo container va bang chi dan trong cang.
+   Moi lop co tien to "ck-". Bang mau duoc day vao bien dung chung (--sp-*) va bien Bootstrap trong .ck-web
+   nen cac trang khac di chung khung (lich tau, tra cuu, dat dich vu...) tu dong cung tong mau.
    ========================================================================== */
+
+/* ---------------- Bien thiet ke ---------------- */
 .ck-web {
-  --ck-navy: #071f3a;
-  --ck-navy-2: #0d4f8b;
-  --ck-xanh: #38bdf8;
-  --ck-cam: #ff7d2d;
-  --ck-vang: #ffb25e;
-  --ck-luc: #22c55e;
+  --ck-font: 'Barlow', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --ck-font-hep: 'Barlow Condensed', 'Barlow', 'Segoe UI', system-ui, sans-serif;
+
+  --ck-bien: #0b2a4a;
+  --ck-bien-dam: #061a2f;
+  --ck-cau: #f26b21;
+  --ck-cau-sang: #ff8240;
+  --ck-tren-cau: #1a1206;
+  --ck-on: #12805f;
+  --ck-cho: #a15c07;
+
+  --ck-nen: #f2f4f7;
+  --ck-mat: #ffffff;
+  --ck-mat-2: #f6f8fa;
+  --ck-vach: #dce3eb;
+  --ck-muc: #0e1a2b;
+  --ck-muc-phu: #556477;
+  --ck-tieu-de: #0b2a4a;
+  --ck-lien-ket: #1d5c97;
+  --ck-bong: 0 1px 2px rgba(11, 42, 74, 0.06), 0 12px 32px rgba(11, 42, 74, 0.1);
+
+  --sp-nen: var(--ck-nen);
+  --sp-the: var(--ck-mat);
+  --sp-vien: var(--ck-vach);
+  --sp-chu: var(--ck-muc);
+  --sp-chu-phu: var(--ck-muc-phu);
+  --bs-body-color: var(--ck-muc);
+  --bs-body-bg: var(--ck-mat);
+  --bs-secondary-color: var(--ck-muc-phu);
+  --bs-border-color: var(--ck-vach);
+  --bs-link-color-rgb: 29, 92, 151;
+  --bs-link-hover-color-rgb: 11, 42, 74;
+
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--sp-nen);
-  color: var(--sp-chu);
+  background: var(--ck-nen);
+  color: var(--ck-muc);
+  font-family: var(--ck-font);
+  font-size: 1rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+[data-bs-theme='dark'] .ck-web {
+  --ck-cau: #f47b2e;
+  --ck-cau-sang: #ff9356;
+  --ck-on: #34d399;
+  --ck-cho: #fbbf24;
+  --ck-nen: #08121f;
+  --ck-mat: #0e1b2d;
+  --ck-mat-2: #13243b;
+  --ck-vach: #1f3350;
+  --ck-muc: #e4ebf3;
+  --ck-muc-phu: #9aabbf;
+  --ck-tieu-de: #f1f5fa;
+  --ck-lien-ket: #7fbaf0;
+  --ck-bong: 0 1px 2px rgba(0, 0, 0, 0.35), 0 14px 36px rgba(0, 0, 0, 0.4);
+  --bs-link-color-rgb: 127, 186, 240;
+  --bs-link-hover-color-rgb: 241, 245, 250;
+}
+
+/* chi doi kieu chu; mau giu theo noi chua (tieu de tren dai toi cua cac trang con phai la chu trang) */
+.ck-web h1 {
+  font-family: var(--ck-font-hep);
+  font-weight: 700;
+  line-height: 1.08;
 }
 
 .ck-than {
   flex: 1 1 auto;
+  padding-bottom: 4.5rem;
+}
+
+/* trang chu ket thuc bang dai dang ky lien voi chan trang -> khong de khoang trong */
+.ck-than:has(> .ck-trang-chu) {
+  padding-bottom: 0;
+}
+
+.ck-web :focus-visible {
+  outline: 2px solid var(--ck-cau);
+  outline-offset: 2px;
+}
+
+/* ---------------- Nut ---------------- */
+.ck-nut-chinh,
+.ck-nut-vao,
+.ck-nut-kinh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0.5rem 1.05rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-family: var(--ck-font);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.08s ease;
+}
+
+.ck-nut-chinh:active,
+.ck-nut-vao:active,
+.ck-nut-kinh:active {
+  transform: translateY(1px);
+}
+
+.ck-nut-chinh:disabled,
+.ck-nut-vao:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Hanh dong chinh: cam cau bo, chu toi (giong bien bao an toan trong cang — chu den tren nen cam) */
+.ck-nut-chinh {
+  background: var(--ck-cau);
+  color: var(--ck-tren-cau);
+}
+
+.ck-nut-chinh:hover,
+.ck-nut-chinh:focus-visible {
+  background: var(--ck-cau-sang);
+  color: var(--ck-tren-cau);
+}
+
+/* Hanh dong phu tren nen sang */
+.ck-nut-vao {
+  background: var(--ck-mat);
+  border-color: var(--ck-vach);
+  color: var(--ck-tieu-de);
+}
+
+.ck-nut-vao:hover {
+  border-color: var(--ck-muc-phu);
+  color: var(--ck-tieu-de);
+}
+
+/* Hanh dong phu tren anh / nen toi */
+.ck-nut-kinh {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.42);
+  color: #fff;
+}
+
+.ck-nut-kinh:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.7);
+  color: #fff;
+}
+
+.ck-nut-lon {
+  min-height: 48px;
+  padding: 0.7rem 1.4rem;
+  font-size: 1.02rem;
+}
+
+.ck-nut-tron {
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  border: 1px solid var(--ck-vach);
+  background: var(--ck-mat);
+  color: var(--ck-tieu-de);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 1.15rem;
+}
+
+.ck-nut-tron:hover {
+  border-color: var(--ck-muc-phu);
+}
+
+/* Lien ket "xem them" o dau moi phan */
+.ck-xem-them {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+  color: var(--ck-lien-ket);
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  padding-bottom: 1px;
+}
+
+.ck-xem-them:hover {
+  color: var(--ck-tieu-de);
+  border-bottom-color: var(--ck-cau);
 }
 
 /* ---------------- Thanh tien do cuon ---------------- */
 .ck-tien-do {
   position: fixed;
   inset: 0 auto auto 0;
-  height: 3px;
+  height: 2px;
   width: 0;
   z-index: 1060;
-  background: linear-gradient(90deg, var(--ck-xanh), var(--ck-cam));
+  background: var(--ck-cau);
 }
 
-/* ---------------- Dau trang (navbar) ---------------- */
+/* ---------------- Dau trang ---------------- */
 .ck-dau {
   position: sticky;
   top: 0;
   z-index: 1045;
-  background: linear-gradient(120deg, var(--ck-navy), #0a3a68);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 6px 24px rgba(3, 18, 36, 0.25);
+  background: color-mix(in srgb, var(--ck-mat) 94%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(10px);
+  backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom: 1px solid var(--ck-vach);
+}
+
+.ck-dau-hang {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  min-height: 68px;
 }
 
 .ck-hieu {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  color: #fff;
+  gap: 0.65rem;
+  color: var(--ck-tieu-de);
   text-decoration: none;
-  font-weight: 800;
-  font-size: 1.15rem;
-  line-height: 1.05;
+  flex-shrink: 0;
 }
 
 .ck-hieu:hover {
-  color: #fff;
+  color: var(--ck-tieu-de);
 }
 
-.ck-hieu small {
-  display: block;
-  font-size: 0.62rem;
+.ck-hieu-ten {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.ck-hieu-ten b {
+  font-family: var(--ck-font-hep);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.ck-hieu-ten small {
+  margin-top: 0.2rem;
+  font-size: 0.74rem;
   font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #8fb6da;
+  color: var(--ck-muc-phu);
 }
 
 .ck-logo {
@@ -73,52 +281,97 @@
 
 .ck-menu {
   display: flex;
-  align-items: center;
-  gap: 0.15rem;
-  list-style: none;
+  align-items: stretch;
+  align-self: stretch;
+  gap: 0.1rem;
   margin: 0;
-  padding: 0;
 }
 
-.ck-menu a,
-.ck-menu .ck-nut-nhom {
+.ck-menu > a,
+.ck-menu .ck-nhom > .ck-nut-nhom {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.4rem 0.7rem;
-  border-radius: 0.6rem;
-  color: #cfe2f4;
-  background: none;
+  height: 100%;
+  padding: 0 0.62rem;
   border: 0;
-  font-size: 0.88rem;
+  background: none;
+  color: var(--ck-muc);
+  font-size: 0.95rem;
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
 }
 
-.ck-menu a:hover,
-.ck-menu .ck-nut-nhom:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.09);
+.ck-menu > a:hover,
+.ck-menu .ck-nhom > .ck-nut-nhom:hover {
+  color: var(--ck-tieu-de);
 }
 
-.ck-menu a.ck-dang {
-  color: #fff;
-  background: rgba(56, 189, 248, 0.16);
-  box-shadow: inset 0 -2px 0 var(--ck-xanh);
+.ck-menu > a::after {
+  content: '';
+  position: absolute;
+  left: 0.62rem;
+  right: 0.62rem;
+  bottom: -1px;
+  height: 3px;
+  background: transparent;
+  transition: background-color 0.15s ease;
+}
+
+.ck-menu > a:hover::after {
+  background: var(--ck-vach);
+}
+
+.ck-menu > a.ck-dang {
+  color: var(--ck-tieu-de);
+  font-weight: 600;
+}
+
+.ck-menu > a.ck-dang::after {
+  background: var(--ck-cau);
+}
+
+.ck-menu .ck-nhom {
+  display: flex;
 }
 
 .ck-nhan-ai {
-  font-size: 0.58rem;
-  font-weight: 800;
-  padding: 0.05rem 0.28rem;
-  border-radius: 0.3rem;
-  background: linear-gradient(135deg, #8b5cf6, #c084fc);
-  color: #fff;
-  letter-spacing: 0.06em;
+  display: inline-block;
+  padding: 0 0.3rem;
+  border: 1px solid var(--ck-cau);
+  border-radius: 4px;
+  color: var(--ck-cau);
+  font-family: var(--ck-font-hep);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.35;
 }
 
-/* Nhom "Tien ich" — menu thu xuong tu viet (khong can bootstrap.js) */
+.ck-dau-phai {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Nut doi giao dien sang/toi dung chung cua he thong, dat tren dau trang sang */
+.ck-dau .sp-nut-tron {
+  width: 40px;
+  height: 40px;
+  margin: 0 !important;
+  border-radius: 6px;
+  border: 1px solid var(--ck-vach);
+  background: var(--ck-mat);
+  color: var(--ck-tieu-de);
+}
+
+.ck-dau .sp-nut-tron:hover {
+  border-color: var(--ck-muc-phu);
+  background: var(--ck-mat-2);
+}
+
+/* Menu thu xuong (Tien ich, tai khoan) — tu viet, khong can bootstrap.js */
 .ck-nhom {
   position: relative;
 }
@@ -126,92 +379,62 @@
 .ck-nhom-hop {
   position: absolute;
   right: 0;
-  top: calc(100% + 0.35rem);
-  min-width: 232px;
-  background: var(--sp-the);
-  border: 1px solid var(--sp-vien);
-  border-radius: 0.75rem;
-  box-shadow: 0 18px 40px rgba(2, 14, 30, 0.25);
-  padding: 0.35rem;
+  top: calc(100% + 0.4rem);
+  min-width: 248px;
+  padding: 0.4rem;
+  background: var(--ck-mat);
+  border: 1px solid var(--ck-vach);
+  border-radius: 10px;
+  box-shadow: var(--ck-bong);
   z-index: 40;
 }
 
-.ck-nhom-hop a {
+.ck-menu .ck-nhom-hop {
+  top: calc(100% + 1px);
+}
+
+.ck-nhom-hop a,
+.ck-nhom-hop .ck-nut-nhom {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.45rem 0.6rem;
-  border-radius: 0.5rem;
-  color: var(--sp-chu);
-  font-size: 0.88rem;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ck-muc);
+  font-size: 0.93rem;
+  text-align: left;
   text-decoration: none;
+}
+
+.ck-nhom-hop a i,
+.ck-nhom-hop .ck-nut-nhom i {
+  color: var(--ck-muc-phu);
+  font-size: 1rem;
 }
 
 .ck-nhom-hop a:hover {
-  background: rgba(13, 79, 139, 0.1);
-  color: var(--sp-chu);
+  background: var(--ck-mat-2);
+  color: var(--ck-tieu-de);
+}
+
+.ck-nhom-hop .ck-nut-nhom:hover {
+  background: rgba(220, 38, 38, 0.08);
 }
 
 .ck-nhom-hop hr {
-  margin: 0.3rem 0.2rem;
-  border-color: var(--sp-vien);
+  margin: 0.35rem 0.25rem;
+  border-color: var(--ck-vach);
   opacity: 1;
-}
-
-.ck-nut-vao {
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  color: #fff;
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 0.6rem;
-  padding: 0.35rem 0.8rem;
-  font-size: 0.86rem;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.ck-nut-vao:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.18);
-}
-
-.ck-nut-chinh {
-  background: linear-gradient(135deg, var(--ck-cam), var(--ck-vang));
-  border: 0;
-  color: #24160a;
-  font-weight: 700;
-  border-radius: 0.6rem;
-  padding: 0.4rem 0.9rem;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.ck-nut-chinh:hover {
-  color: #24160a;
-  filter: brightness(1.06);
-}
-
-.ck-nut-tron {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  display: inline-grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-
-.ck-nut-tron:hover {
-  background: rgba(255, 255, 255, 0.2);
 }
 
 /* Menu dien thoai */
 .ck-menu-dt {
   display: none;
-  padding: 0.5rem 0 0.9rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0.4rem 0 1rem;
+  border-top: 1px solid var(--ck-vach);
 }
 
 .ck-menu-dt.ck-mo {
@@ -221,25 +444,28 @@
 .ck-menu-dt a {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.55rem 0.4rem;
-  color: #d7e7f6;
+  gap: 0.6rem;
+  padding: 0.65rem 0.25rem;
+  border-bottom: 1px solid var(--ck-vach);
+  color: var(--ck-muc);
+  font-size: 1rem;
+  font-weight: 500;
   text-decoration: none;
-  border-radius: 0.5rem;
-  font-size: 0.95rem;
+}
+
+.ck-menu-dt a i {
+  color: var(--ck-muc-phu);
 }
 
 .ck-menu-dt a:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  color: var(--ck-tieu-de);
 }
 
 .ck-menu-dt .ck-nhom-ten {
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: #7f9cbd;
-  padding: 0.7rem 0.4rem 0.2rem;
+  padding: 1rem 0.25rem 0.25rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ck-muc-phu);
 }
 
 @media (max-width: 1199.98px) {
@@ -248,44 +474,57 @@
   }
 }
 
-/* ---------------- Dong tin chay ---------------- */
+/* ---------------- Dong tin tai cang (chay ngang) ---------------- */
 .ck-tin-chay {
   display: flex;
   align-items: stretch;
-  background: #04162b;
-  color: #cfe6ff;
-  font-size: 0.8rem;
+  background: var(--ck-bien-dam);
+  color: #c9daeb;
+  font-size: 0.86rem;
   overflow: hidden;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .ck-tin-nhan {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.5rem;
   flex-shrink: 0;
-  padding: 0.4rem 0.9rem;
-  background: linear-gradient(135deg, #b91c1c, #ef4444);
+  padding: 0.45rem 1rem;
+  background: rgba(255, 255, 255, 0.06);
   color: #fff;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  font-size: 0.7rem;
+  font-weight: 600;
 }
 
 .ck-cham {
+  display: inline-block;
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #fff;
-  animation: ck-nhap 1.4s infinite;
+  background: #34d399;
+  flex-shrink: 0;
 }
 
-@keyframes ck-nhap {
-  0%,
-  100% {
-    opacity: 1;
+.ck-tin-nhan .ck-cham {
+  box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.6);
+  animation: ck-nhip 2.2s ease-out infinite;
+}
+
+.ck-cham.ck-cham-cho {
+  background: #fbbf24;
+}
+
+.ck-cham.ck-cham-trung {
+  background: #8aa4bf;
+}
+
+@keyframes ck-nhip {
+  0% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55);
   }
-  50% {
-    opacity: 0.25;
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px rgba(52, 211, 153, 0);
   }
 }
 
@@ -293,15 +532,22 @@
   overflow: hidden;
   flex: 1 1 auto;
   min-width: 0;
+  mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent);
 }
 
 .ck-chay-day {
   display: inline-flex;
   align-items: center;
-  gap: 2.2rem;
-  padding: 0.4rem 1rem;
+  gap: 2.6rem;
+  padding: 0.45rem 1.2rem;
   white-space: nowrap;
-  animation: ck-truot 42s linear infinite;
+  animation: ck-truot 60s linear infinite;
+}
+
+.ck-chay-day > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .ck-chay:hover .ck-chay-day {
@@ -320,572 +566,1346 @@
 /* ---------------- Hero ---------------- */
 .ck-hero {
   position: relative;
-  color: #fff;
-  padding: 3.6rem 0 4.2rem;
+  isolation: isolate;
   overflow: hidden;
-  background: linear-gradient(135deg, #061a31, #0d4f8b);
+  color: #fff;
+  background: var(--ck-bien-dam);
 }
 
 .ck-hero-nen {
   position: absolute;
   inset: 0;
+  z-index: -2;
   background-size: cover;
-  background-position: center;
-  transform: scale(1.06);
-  animation: ck-tho 26s ease-in-out infinite alternate;
-}
-
-@keyframes ck-tho {
-  from {
-    transform: scale(1.02) translateY(0);
-  }
-  to {
-    transform: scale(1.12) translateY(-12px);
-  }
+  background-position: 60% 45%;
 }
 
 .ck-hero-phu {
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, rgba(4, 17, 33, 0.94) 8%, rgba(6, 30, 56, 0.76) 48%, rgba(8, 47, 88, 0.42) 100%);
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgba(4, 16, 30, 0.94) 0%, rgba(4, 16, 30, 0.82) 36%, rgba(4, 16, 30, 0.35) 70%, rgba(4, 16, 30, 0.15) 100%),
+    linear-gradient(0deg, rgba(4, 16, 30, 0.6), transparent 45%);
 }
 
-.ck-hero > .container {
-  position: relative;
-  z-index: 2;
+.ck-hero-trong {
+  padding: clamp(3rem, 7vw, 5.5rem) 0 clamp(6rem, 10vw, 8rem);
+  max-width: 640px;
+  animation: ck-vao 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
-.ck-nhan-hero {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.3rem 0.8rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-}
-
-.ck-hero h1 {
-  font-size: clamp(1.9rem, 4.4vw, 3.1rem);
-  font-weight: 800;
-  line-height: 1.12;
-  margin: 0.8rem 0 0;
-}
-
-.ck-hero h1 span {
-  background: linear-gradient(120deg, var(--ck-vang), var(--ck-cam));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.ck-hero p {
-  color: #c6dcf1;
-  max-width: 34rem;
-}
-
-.ck-tim {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(6px);
-  border-radius: 1rem;
-  padding: 0.9rem;
-  max-width: 34rem;
-}
-
-.ck-goi-y {
-  border: 1px dashed rgba(255, 255, 255, 0.35);
-  background: transparent;
-  color: #d7e9fb;
-  border-radius: 999px;
-  padding: 0.12rem 0.6rem;
-  font-size: 0.74rem;
-}
-
-.ck-goi-y:hover {
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
-}
-
-/* The radar AIS ben phai hero */
-.ck-radar {
-  background: rgba(4, 18, 34, 0.72);
-  border: 1px solid rgba(120, 190, 250, 0.3);
-  border-radius: 1.1rem;
-  overflow: hidden;
-  box-shadow: 0 24px 60px rgba(2, 10, 22, 0.45);
-}
-
-.ck-radar-dau {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  align-items: center;
-  padding: 0.5rem 0.8rem;
-  background: rgba(8, 32, 58, 0.9);
-  border-bottom: 1px solid rgba(120, 190, 250, 0.18);
-  font-size: 0.7rem;
-  letter-spacing: 0.06em;
-}
-
-.ck-radar-anh {
-  position: relative;
-  height: 172px;
-  background-size: cover;
-  background-position: center;
-}
-
-.ck-quet {
-  position: absolute;
-  right: 0.7rem;
-  bottom: 0.7rem;
-  width: 84px;
-  height: 84px;
-  border-radius: 50%;
-  border: 1px solid rgba(124, 252, 154, 0.5);
-  background: radial-gradient(circle, rgba(6, 40, 30, 0.85), rgba(4, 20, 34, 0.9));
-  overflow: hidden;
-}
-
-.ck-quet::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: conic-gradient(from 0deg, rgba(124, 252, 154, 0.55), transparent 28%);
-  animation: ck-xoay 3.4s linear infinite;
-}
-
-@keyframes ck-xoay {
+@keyframes ck-vao {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
   to {
-    transform: rotate(360deg);
+    opacity: 1;
+    transform: none;
   }
 }
 
-.ck-hud {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1px;
-  background: rgba(120, 190, 250, 0.16);
+.ck-web .ck-hero h1 {
+  margin: 0 0 1rem;
+  color: #fff;
+  font-size: clamp(2.6rem, 5.4vw, 4.4rem);
+  letter-spacing: -0.005em;
+  text-wrap: balance;
 }
 
-.ck-hud div {
-  background: rgba(6, 26, 48, 0.94);
-  padding: 0.45rem 0.5rem;
-  text-align: center;
+.ck-hero-dan {
+  max-width: 34rem;
+  margin: 0 0 1.75rem;
+  color: #c9d9ea;
+  font-size: 1.12rem;
+  line-height: 1.55;
 }
 
-.ck-hud span {
+/* O tra cuu container — "tam bien so" tren cua container theo ISO 6346 */
+.ck-tra {
+  padding: 1.1rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  background: rgba(6, 22, 40, 0.72);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.ck-tra-nhan {
   display: block;
-  font-size: 0.62rem;
-  color: #8fb6da;
+  margin-bottom: 0.45rem;
+  color: #fff;
+  font-weight: 600;
+}
+
+.ck-tra-hang {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.ck-tra-o {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 48px;
+  padding: 0 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.96);
+  color: #0e1a2b;
+  font-family: var(--ck-font-hep);
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.ck-tra-o::placeholder {
+  color: #8592a3;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+.ck-tra-o:focus {
+  outline: 2px solid var(--ck-cau);
+  outline-offset: 1px;
+}
+
+.ck-tra .ck-nut-chinh {
+  min-height: 48px;
+  padding: 0 1.3rem;
+}
+
+.ck-ma {
+  display: grid;
+  grid-template-columns: 3fr 1.15fr 6fr 1.2fr;
+  gap: 0.35rem;
+  margin-top: 0.85rem;
+}
+
+.ck-ma-o {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ck-ma-ky {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 4px;
+  color: #fff;
+  font-family: var(--ck-font-hep);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.ck-ma-ky .ck-trong {
+  color: rgba(255, 255, 255, 0.28);
+}
+
+.ck-ma-kt .ck-ma-ky {
+  border-color: rgba(242, 107, 33, 0.75);
+}
+
+.ck-ma-nhan {
+  margin-top: 0.25rem;
+  color: #9fb4cb;
+  font-size: 0.75rem;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ck-ma-hang {
+  min-height: 1.4rem;
+  margin-top: 0.55rem;
+  color: #c9d9ea;
+  font-size: 0.88rem;
+}
+
+.ck-ma-hang b {
+  color: #fff;
+  font-weight: 600;
+}
+
+.ck-goi-y-hang {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+  color: #9fb4cb;
+  font-size: 0.86rem;
+}
+
+.ck-goi-y {
+  padding: 0.12rem 0.55rem;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  border-radius: 999px;
+  background: transparent;
+  color: #dbe7f3;
+  font-family: var(--ck-font-hep);
+  font-size: 0.92rem;
+  font-weight: 600;
   letter-spacing: 0.06em;
 }
 
-.ck-hud strong {
-  font-size: 0.86rem;
-  color: #dff1ff;
+.ck-goi-y:hover {
+  border-color: rgba(255, 255, 255, 0.6);
+  color: #fff;
 }
 
-/* ---------------- Chi so ---------------- */
-.ck-so-band {
-  margin-top: -2.2rem;
+.ck-hero-nhanh {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.2rem;
+}
+
+/* ---------------- Bang so lieu khai thac (de len mep duoi hero) ---------------- */
+.ck-van-hanh {
   position: relative;
-  z-index: 3;
+  z-index: 2;
+  margin-top: -4rem;
 }
 
-.ck-so {
-  height: 100%;
-  background: var(--sp-the);
-  border: 1px solid var(--sp-vien);
-  border-radius: 1rem;
-  padding: 1rem 1.1rem;
-  box-shadow: 0 10px 26px rgba(9, 30, 56, 0.08);
+.ck-van-hanh-khung {
+  background: var(--ck-mat);
+  border: 1px solid var(--ck-vach);
+  border-top: 3px solid var(--ck-cau);
+  border-radius: 12px;
+  box-shadow: var(--ck-bong);
 }
 
-.ck-so-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 0.7rem;
-  display: grid;
-  place-items: center;
-  font-size: 1.15rem;
-  margin-bottom: 0.5rem;
-  background: rgba(13, 79, 139, 0.12);
-  color: var(--ck-navy-2);
+.ck-van-hanh-dau {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.85rem 1.4rem;
+  border-bottom: 1px solid var(--ck-vach);
+  color: var(--ck-tieu-de);
+  font-weight: 600;
 }
 
-.ck-so-num {
-  font-size: clamp(1.5rem, 3vw, 2rem);
-  font-weight: 800;
-  line-height: 1.1;
-  color: var(--sp-chu);
+.ck-van-hanh-dau .ck-gio {
+  margin-left: auto;
+  color: var(--ck-muc-phu);
+  font-size: 0.88rem;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
-.ck-so-nhan {
-  font-size: 0.82rem;
-  color: var(--sp-chu-phu);
+.ck-van-hanh-luoi {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0;
 }
 
-.ck-so-them {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: #16a34a;
+.ck-van-hanh-luoi > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: 1.1rem 1.4rem 1.25rem;
+}
+
+.ck-van-hanh-luoi > div + div {
+  border-left: 1px solid var(--ck-vach);
+}
+
+.ck-van-hanh-luoi dt {
+  color: var(--ck-muc-phu);
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+.ck-van-hanh-luoi dd {
+  margin: 0;
+  color: var(--ck-tieu-de);
+  font-family: var(--ck-font-hep);
+  font-size: clamp(2rem, 3.4vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------------- Khu vuc chung ---------------- */
 .ck-muc {
-  padding: 3rem 0;
+  padding: 4.5rem 0;
 }
 
 .ck-muc-nho {
-  padding: 1.8rem 0;
+  padding: 2.5rem 0;
 }
 
-.ck-kicker {
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ck-cam);
+.ck-dau-phan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  margin-bottom: 1.75rem;
 }
 
-.ck-tieu-de {
-  font-size: clamp(1.25rem, 2.6vw, 1.75rem);
-  font-weight: 800;
-  color: var(--sp-chu);
-  margin: 0.2rem 0 0;
+.ck-web .ck-tieu-de {
+  margin: 0;
+  color: var(--ck-tieu-de);
+  font-family: var(--ck-font-hep);
+  font-size: clamp(1.9rem, 3.2vw, 2.6rem);
+  font-weight: 700;
+  line-height: 1.08;
+}
+
+.ck-mo-ta {
+  max-width: 58ch;
+  margin: 0.5rem 0 0;
+  color: var(--ck-muc-phu);
+  font-size: 1.05rem;
 }
 
 .ck-the {
-  background: var(--sp-the);
-  border: 1px solid var(--sp-vien);
-  border-radius: 1rem;
+  background: var(--ck-mat);
+  border: 1px solid var(--ck-vach);
+  border-radius: 12px;
+}
+
+/* The duy nhat trong 1 cot cua luoi -> cao bang cac cot ben canh.
+   KHONG dat height: 100% cho moi .ck-the: nhieu the xep chong trong cung 1 cot se moi the cao bang ca cot
+   va tran de len phan ben duoi (loi da gap o muc Hoi dap 23/11/2026). */
+.row > [class*='col'] > .ck-the:only-child {
   height: 100%;
 }
 
-.ck-dv {
-  padding: 1.1rem;
-  transition: transform 0.25s, box-shadow 0.25s;
-}
-
-.ck-dv:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 16px 34px rgba(9, 30, 56, 0.14);
-}
-
-.ck-dv-ico {
-  width: 44px;
-  height: 44px;
-  border-radius: 0.8rem;
-  display: grid;
-  place-items: center;
-  font-size: 1.25rem;
-  color: #fff;
-  background: linear-gradient(135deg, var(--ck-navy-2), var(--ck-xanh));
-  margin-bottom: 0.6rem;
-}
-
-.ck-gia {
-  font-weight: 800;
-  font-size: 1.1rem;
-  color: var(--ck-navy-2);
-}
-
-[data-bs-theme='dark'] .ck-gia {
-  color: var(--ck-xanh);
-}
-
-/* Bang lich tau */
-.ck-bang {
-  background: var(--sp-the);
-  border: 1px solid var(--sp-vien);
-  border-radius: 1rem;
+/* ---------------- Lich tau ---------------- */
+.ck-khung-bang {
+  background: var(--ck-mat);
+  border: 1px solid var(--ck-vach);
+  border-radius: 12px;
   overflow: hidden;
 }
 
-.ck-bang table {
+.ck-lich {
+  width: 100%;
   margin: 0;
-  --bs-table-bg: transparent;
+  border-collapse: collapse;
 }
 
-.ck-bang thead th {
-  background: rgba(13, 79, 139, 0.08);
-  font-size: 0.74rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--sp-chu-phu);
+.ck-lich th {
+  padding: 0.8rem 1.1rem;
+  background: var(--ck-mat-2);
+  border-bottom: 1px solid var(--ck-vach);
+  color: var(--ck-muc-phu);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: left;
   white-space: nowrap;
 }
 
-/* Anh thu vien */
-.ck-anh {
-  position: relative;
+.ck-lich td {
+  padding: 0.95rem 1.1rem;
+  border-bottom: 1px solid var(--ck-vach);
+  vertical-align: middle;
+}
+
+.ck-lich tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ck-lich tbody tr:hover td {
+  background: var(--ck-mat-2);
+}
+
+.ck-chuyen {
+  color: var(--ck-tieu-de);
+  font-family: var(--ck-font-hep);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.ck-ten-tau {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ck-gio-ngay {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ck-gio-ngay b {
+  font-family: var(--ck-font-hep);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--ck-tieu-de);
+}
+
+.ck-gio-ngay span {
+  color: var(--ck-muc-phu);
+  font-size: 0.85rem;
+}
+
+.ck-chua-ben {
+  color: var(--ck-muc-phu);
+  font-style: italic;
+}
+
+.ck-lich-trong {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--ck-muc-phu);
+}
+
+/* ---------------- Bieu phi ---------------- */
+.ck-bieu-phi {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 2rem 2.5rem;
+}
+
+.ck-bp-nhom-ten {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.25rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--ck-tieu-de);
+  color: var(--ck-tieu-de);
+  font-family: var(--ck-font-hep);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.ck-bp-nhom-ten i {
+  color: var(--ck-cau);
+  font-size: 1.1rem;
+}
+
+.ck-bp-dong {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--ck-vach);
+}
+
+.ck-bp-ten strong {
   display: block;
-  border-radius: 1rem;
-  overflow: hidden;
-  height: 190px;
-  background-size: cover;
-  background-position: center;
-  background-color: var(--ck-navy);
-  transition: transform 0.4s;
-}
-
-.ck-anh:hover {
-  transform: scale(1.02);
-}
-
-.ck-anh span {
-  position: absolute;
-  inset: auto 0 0 0;
-  padding: 1.6rem 0.8rem 0.6rem;
-  background: linear-gradient(transparent, rgba(3, 16, 31, 0.86));
-  color: #fff;
-  font-size: 0.8rem;
+  color: var(--ck-muc);
   font-weight: 600;
 }
 
-/* Doi tac + giai thuong */
-.ck-vien-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0.9rem;
-  border-radius: 999px;
-  border: 1px solid var(--sp-vien);
-  background: var(--sp-the);
-  font-size: 0.84rem;
+.ck-bp-ten span {
+  display: block;
+  color: var(--ck-muc-phu);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.ck-bp-gia {
+  flex-shrink: 0;
+  text-align: right;
   white-space: nowrap;
 }
 
-.ck-scac {
-  font-weight: 800;
-  color: var(--ck-cam);
-  font-family: 'Consolas', 'Menlo', monospace;
-}
-
-/* Tin tuc */
-.ck-tin {
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.ck-tin-anh {
-  height: 150px;
-  background-size: cover;
-  background-position: center;
-  background-color: var(--ck-navy);
-}
-
-.ck-tin h3 {
-  font-size: 1rem;
+.ck-bp-gia b {
+  display: block;
+  color: var(--ck-tieu-de);
+  font-family: var(--ck-font-hep);
+  font-size: 1.45rem;
   font-weight: 700;
-  margin: 0;
-}
-
-.ck-tin a {
-  color: var(--sp-chu);
-  text-decoration: none;
-}
-
-.ck-tin a:hover {
-  color: var(--ck-navy-2);
-}
-
-/* Dai bang so lieu co anh nen */
-.ck-dai {
-  position: relative;
-  padding: 2.6rem 0;
-  color: #fff;
-  background-size: cover;
-  background-position: center;
-  background-attachment: scroll;
-}
-
-.ck-dai::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(120deg, rgba(4, 20, 38, 0.92), rgba(8, 47, 88, 0.72));
-}
-
-.ck-dai > .container {
-  position: relative;
-}
-
-.ck-dai-so {
-  font-size: clamp(1.6rem, 3.4vw, 2.3rem);
-  font-weight: 800;
-  color: var(--ck-vang);
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 
-.ck-dai-nhan {
+.ck-bp-gia span {
+  color: var(--ck-muc-phu);
   font-size: 0.82rem;
-  color: #c9dcef;
 }
 
-/* CTA + ban tin */
-.ck-cta,
-.ck-ban-tin {
-  position: relative;
-  border-radius: 1.2rem;
-  padding: 1.6rem;
+.ck-bp-chu-thich {
+  margin: 1.25rem 0 0;
+  color: var(--ck-muc-phu);
+  font-size: 0.88rem;
+}
+
+.ck-nut-hang {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.5rem;
+}
+
+.ck-dau-phan .ck-nut-hang {
+  margin-top: 0;
+}
+
+/* ---------------- Dai toi: cong cu AI ---------------- */
+.ck-dai-toi {
+  padding: 5rem 0;
+  background: var(--ck-bien-dam);
+  color: #c9d9ea;
+}
+
+.ck-web .ck-dai-toi .ck-tieu-de {
   color: #fff;
-  overflow: hidden;
-  background: linear-gradient(120deg, #06203c, #0d4f8b);
 }
 
-.ck-cta-anh {
-  position: absolute;
-  inset: 0;
+.ck-dai-toi .ck-mo-ta {
+  color: #a9bdd2;
+}
+
+.ck-cc-nhom + .ck-cc-nhom {
+  margin-top: 2.5rem;
+}
+
+.ck-cc-nhom-ten {
+  margin: 0 0 1rem;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.ck-cc-luoi {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.ck-cc {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1.1rem 0 0;
+  border: 0;
+  border-top: 2px solid rgba(255, 255, 255, 0.18);
+  background: none;
+  color: #a9bdd2;
+  text-align: left;
+  text-decoration: none;
+  font: inherit;
+}
+
+.ck-cc i {
+  color: #8fb0d0;
+  font-size: 1.4rem;
+  line-height: 1;
+  margin-bottom: 0.35rem;
+}
+
+.ck-cc b {
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.ck-cc span {
+  font-size: 0.93rem;
+  line-height: 1.5;
+}
+
+/* cong cu bam duoc: vach cam + dong "mo" o cuoi */
+a.ck-cc,
+button.ck-cc {
+  border-top-color: var(--ck-cau);
+  cursor: pointer;
+}
+
+a.ck-cc i,
+button.ck-cc i {
+  color: var(--ck-cau);
+}
+
+.ck-cc .ck-cc-mo {
+  margin-top: 0.4rem;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+a.ck-cc:hover .ck-cc-mo,
+button.ck-cc:hover .ck-cc-mo {
+  text-decoration: underline;
+  text-decoration-color: var(--ck-cau);
+  text-underline-offset: 4px;
+}
+
+a.ck-cc:hover b,
+button.ck-cc:hover b {
+  color: #fff;
+}
+
+/* ---------------- Nang luc + anh thuc te ---------------- */
+.ck-so-lieu {
+  margin: 0;
+}
+
+.ck-so-lieu > div {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--ck-vach);
+}
+
+.ck-so-lieu > div:first-child {
+  border-top: 1px solid var(--ck-vach);
+}
+
+.ck-so-lieu dt {
+  color: var(--ck-muc-phu);
+  font-weight: 500;
+}
+
+.ck-so-lieu dd {
+  margin: 0;
+  color: var(--ck-tieu-de);
+  font-family: var(--ck-font-hep);
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.ck-kham {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 168px;
+  gap: 0.6rem;
+}
+
+.ck-kham > :first-child {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+
+.ck-anh {
+  position: relative;
+  display: block;
+  margin: 0;
+  height: 100%;
+  min-height: 120px;
+  border-radius: 10px;
+  overflow: hidden;
+  background-color: var(--ck-bien);
   background-size: cover;
   background-position: center;
-  opacity: 0.28;
 }
 
-.ck-cta > *,
-.ck-ban-tin > * {
-  position: relative;
-}
-
-.ck-ban-tin p {
-  color: #d8ecff;
-}
-
-/* Chan trang */
-.ck-chan {
-  background: linear-gradient(180deg, #05182d, #030f1d);
-  color: #9fb6ce;
-  padding: 2.4rem 0 1.2rem;
-  margin-top: 3rem;
-}
-
-.ck-chan h4 {
+.ck-anh span,
+.ck-anh figcaption {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 2rem 0.9rem 0.65rem;
+  background: linear-gradient(transparent, rgba(4, 16, 30, 0.82));
   color: #fff;
-  font-size: 0.82rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  margin-bottom: 0.8rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+/* ---------------- Hang tau doi tac ---------------- */
+.ck-hang-tau {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 2.5rem;
+  padding: 1.6rem 0;
+  border-top: 1px solid var(--ck-vach);
+  border-bottom: 1px solid var(--ck-vach);
+}
+
+.ck-hang-tau-nhan {
+  flex: 0 0 auto;
+  max-width: 15rem;
+  margin: 0;
+  color: var(--ck-muc-phu);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.ck-hang-tau ul {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.75rem 2.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ck-hang-tau li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.ck-hang-tau li b {
+  color: var(--ck-tieu-de);
+  font-family: var(--ck-font-hep);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.ck-hang-tau li span {
+  color: var(--ck-muc-phu);
+  font-family: var(--ck-font-hep);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+/* ---------------- Tin tuc ---------------- */
+.ck-tin-anh {
+  border-radius: 10px;
+  background-color: var(--ck-bien);
+  background-size: cover;
+  background-position: center;
+}
+
+.ck-tin-ngay {
+  color: var(--ck-muc-phu);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tin noi bat: chu de len anh, cao bang cot tin ben phai */
+.ck-tin-lon {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  height: 100%;
+  min-height: 360px;
+  border-radius: 12px;
+  overflow: hidden;
+  color: #fff;
+  text-decoration: none;
+}
+
+.ck-tin-lon .ck-tin-anh {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: 0;
+  transition: transform 0.6s ease;
+}
+
+.ck-tin-lon::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(4, 16, 30, 0) 25%, rgba(4, 16, 30, 0.9) 100%);
+}
+
+.ck-tin-lon:hover {
+  color: #fff;
+}
+
+.ck-tin-lon:hover .ck-tin-anh {
+  transform: scale(1.03);
+}
+
+.ck-tin-lon-chu {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 1.6rem 1.75rem;
+}
+
+.ck-tin-lon .ck-tin-ngay {
+  color: #c9d9ea;
+}
+
+.ck-tin-lon h3 {
+  max-width: 30ch;
+  margin: 0.25rem 0 0.4rem;
+  color: #fff;
+  font-family: var(--ck-font-hep);
+  font-size: clamp(1.6rem, 2.6vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.12;
+}
+
+.ck-tin-lon p {
+  display: -webkit-box;
+  max-width: 62ch;
+  margin: 0;
+  overflow: hidden;
+  color: #d5e1ee;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.ck-tin-nho {
+  display: grid;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ck-tin-nho p {
+  display: -webkit-box;
+  margin: 0.35rem 0 0;
+  overflow: hidden;
+  color: var(--ck-muc-phu);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.ck-tin-ds {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.ck-tin-nho {
+  grid-template-columns: 168px 1fr;
+  gap: 1rem;
+  align-items: start;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--ck-vach);
+}
+
+.ck-tin-nho:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.ck-tin-nho .ck-tin-anh {
+  aspect-ratio: 4 / 3;
+}
+
+.ck-tin-nho h3 {
+  margin: 0.2rem 0 0;
+  color: var(--ck-tieu-de);
+  font-size: 1.08rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.ck-tin-lon:hover h3,
+.ck-tin-nho:hover h3 {
+  text-decoration: underline;
+  text-decoration-color: var(--ck-cau);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+/* ---------------- Hoi dap ---------------- */
+.ck-ho-tro {
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  border-left: 3px solid var(--ck-cau);
+  background: var(--ck-mat);
+  border-radius: 0 10px 10px 0;
+}
+
+.ck-ho-tro dl {
+  margin: 0 0 1rem;
+}
+
+.ck-ho-tro dl > div + div {
+  margin-top: 0.6rem;
+}
+
+.ck-ho-tro dt {
+  color: var(--ck-muc-phu);
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+.ck-ho-tro dd {
+  margin: 0;
+  color: var(--ck-tieu-de);
+  font-weight: 600;
+}
+
+.ck-ho-tro dd a {
+  color: var(--ck-tieu-de);
+  font-family: var(--ck-font-hep);
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-decoration: none;
+  letter-spacing: 0.02em;
+}
+
+.ck-hd {
+  border-top: 1px solid var(--ck-vach);
+}
+
+.ck-hd-muc {
+  border-bottom: 1px solid var(--ck-vach);
+}
+
+.ck-hd-hoi {
+  margin: 0;
+}
+
+.ck-hd-hoi button {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  padding: 1.15rem 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--ck-tieu-de);
+  font-family: var(--ck-font);
+  font-size: 1.08rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.ck-hd-hoi button > span:first-child {
+  flex: 1 1 auto;
+}
+
+.ck-hd-hoi button:hover > span:first-child {
+  text-decoration: underline;
+  text-decoration-color: var(--ck-cau);
+  text-underline-offset: 4px;
+}
+
+/* dau cong -> dau tru khi mo */
+.ck-hd-dau {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 1px solid var(--ck-vach);
+  border-radius: 50%;
+}
+
+.ck-hd-dau::before,
+.ck-hd-dau::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 2px;
+  margin: -1px 0 0 -6px;
+  background: var(--ck-tieu-de);
+  transition: transform 0.25s ease;
+}
+
+.ck-hd-dau::after {
+  transform: rotate(90deg);
+}
+
+.ck-hd-muc.ck-mo .ck-hd-dau {
+  border-color: var(--ck-cau);
+}
+
+.ck-hd-muc.ck-mo .ck-hd-dau::after {
+  transform: rotate(0deg);
+}
+
+.ck-hd-dap {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.28s ease;
+}
+
+.ck-hd-dap > div {
+  overflow: hidden;
+  visibility: hidden;
+  transition: visibility 0s linear 0.28s;
+}
+
+.ck-hd-muc.ck-mo .ck-hd-dap {
+  grid-template-rows: 1fr;
+}
+
+.ck-hd-muc.ck-mo .ck-hd-dap > div {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.ck-hd-dap p {
+  max-width: 68ch;
+  margin: 0;
+  padding: 0 3rem 1.25rem 0.25rem;
+  color: var(--ck-muc-phu);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+/* ---------------- Dai dang ky tai khoan doanh nghiep ---------------- */
+.ck-dang-ky {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 4.5rem 0;
+  background: var(--ck-bien);
+  color: #c9d9ea;
+}
+
+.ck-dang-ky-anh {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-size: cover;
+  background-position: center;
+}
+
+.ck-dang-ky::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgba(6, 26, 47, 0.96) 0%, rgba(6, 26, 47, 0.88) 50%, rgba(6, 26, 47, 0.7) 100%);
+}
+
+.ck-web .ck-dang-ky .ck-tieu-de {
+  color: #fff;
+}
+
+.ck-dang-ky p {
+  max-width: 52ch;
+  margin: 0.75rem 0 1.25rem;
+  font-size: 1.08rem;
+}
+
+.ck-dang-ky-ds {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ck-dang-ky-ds li {
+  display: flex;
+  gap: 0.6rem;
+  color: #e3ecf5;
+}
+
+.ck-dang-ky-ds i {
+  color: var(--ck-cau);
+}
+
+.ck-dang-ky-nut {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+@media (min-width: 992px) {
+  .ck-dang-ky-nut {
+    justify-content: flex-end;
+  }
+}
+
+/* ---------------- Chan trang ---------------- */
+.ck-chan {
+  background: var(--ck-bien-dam);
+  color: #a9bdd2;
+  font-size: 0.95rem;
 }
 
 .ck-chan a {
-  color: #9fb6ce;
+  color: #c9d9ea;
   text-decoration: none;
 }
 
 .ck-chan a:hover {
   color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ck-ban-tin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem 3rem;
+  padding: 2.25rem 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ck-ban-tin h2 {
+  margin: 0;
+  color: #fff;
+  font-family: var(--ck-font-hep);
+  font-size: 1.7rem;
+  font-weight: 700;
+}
+
+.ck-ban-tin p {
+  margin: 0.25rem 0 0;
+  color: #a9bdd2;
+}
+
+.ck-ban-tin form {
+  display: flex;
+  flex: 0 1 30rem;
+  gap: 0.5rem;
+}
+
+.ck-ban-tin input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 44px;
+  padding: 0 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+
+.ck-ban-tin input::placeholder {
+  color: #7f97b0;
+}
+
+.ck-ban-tin input:focus {
+  outline: 2px solid var(--ck-cau);
+  outline-offset: 1px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.ck-ban-tin .ck-nut-chinh {
+  min-height: 44px;
+}
+
+.ck-chan-cot {
+  padding: 2.75rem 0 2rem;
+}
+
+.ck-chan-hieu {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.9rem;
+  color: #fff;
+}
+
+.ck-chan-hieu b {
+  font-family: var(--ck-font-hep);
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.ck-chan h3 {
+  margin: 0 0 0.9rem;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 .ck-chan ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
   display: grid;
-  gap: 0.4rem;
-  font-size: 0.88rem;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ck-chan-mxh {
+  display: flex;
+  gap: 1rem;
+  margin: 1rem 0;
+  font-size: 1.35rem;
 }
 
 .ck-chan-duoi {
-  margin-top: 1.6rem;
-  padding-top: 0.9rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding: 1.1rem 0 1.4rem;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
-  font-size: 0.78rem;
+  color: #7f97b0;
+  font-size: 0.85rem;
 }
 
 .ck-ico-tron {
-  width: 38px;
-  height: 38px;
-  border-radius: 0.7rem;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, 0.08);
-  color: #cfe2f4;
+  background: rgba(255, 255, 255, 0.07);
+  color: #c9d9ea;
   flex-shrink: 0;
 }
 
-/* Dau trang phu (breadcrumb) cho trang trong */
-.ck-dau-muc {
-  background: linear-gradient(120deg, var(--ck-navy), var(--ck-navy-2));
-  color: #fff;
-  padding: 1.8rem 0;
+/* Trong noi dung trang (nen sang) .ck-ico-tron dung mau nen nhat */
+.ck-than .ck-ico-tron {
+  background: var(--ck-mat-2);
+  border: 1px solid var(--ck-vach);
+  color: var(--ck-tieu-de);
 }
 
-.ck-dau-muc h1 {
-  font-size: clamp(1.3rem, 3vw, 1.8rem);
-  font-weight: 800;
+/* ---------------- Dau trang phu cho cac trang trong (Gioi thieu, Lien he) ---------------- */
+.ck-dau-muc {
+  padding: 2.75rem 0 2.25rem;
+  background: var(--ck-bien-dam);
+  color: #fff;
+}
+
+.ck-web .ck-dau-muc h1 {
   margin: 0;
+  color: #fff;
+  font-size: clamp(2rem, 4vw, 2.9rem);
 }
 
 .ck-dau-muc .breadcrumb {
-  --bs-breadcrumb-divider-color: #8fb6da;
-  --bs-breadcrumb-item-active-color: #cfe2f4;
-  margin: 0.4rem 0 0;
-  font-size: 0.84rem;
+  --bs-breadcrumb-divider-color: #7f97b0;
+  --bs-breadcrumb-item-active-color: #c9d9ea;
+  margin: 0.5rem 0 0;
+  font-size: 0.92rem;
 }
 
 .ck-dau-muc .breadcrumb a {
-  color: #cfe2f4;
+  color: #c9d9ea;
   text-decoration: none;
+}
+
+.ck-dau-muc .breadcrumb a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+/* Dai tieu de cua cac trang con khac di chung khung (tien ich: lich tau, tra cuu...; khu khach hang)
+   -> cung kieu voi .ck-dau-muc de ca website mot giong */
+.ck-web .ti-dau-trang,
+.ck-web .dvk-dau {
+  padding: 2.5rem 0 2rem;
+  background: var(--ck-bien-dam);
+  color: #fff;
+}
+
+.ck-web .ti-dau-trang h1,
+.ck-web .dvk-dau h1 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.9rem, 3.6vw, 2.6rem);
+}
+
+.ck-web .ti-dau-trang h1 > i,
+.ck-web .dvk-dau h1 > i {
+  color: var(--ck-cau);
+  font-size: 0.78em;
+}
+
+.ck-web .ti-dau-trang .breadcrumb,
+.ck-web .dvk-dau .breadcrumb {
+  margin: 0.5rem 0 0;
+  font-size: 0.92rem;
+}
+
+/* The so lieu (trang gioi thieu) */
+.ck-so {
+  height: 100%;
+  padding: 1.1rem 1.25rem;
+  background: var(--ck-mat);
+  border: 1px solid var(--ck-vach);
+  border-radius: 12px;
+}
+
+.ck-so-num {
+  color: var(--ck-tieu-de);
+  font-family: var(--ck-font-hep);
+  font-size: clamp(1.8rem, 3vw, 2.4rem);
+  font-weight: 700;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.ck-so-nhan {
+  color: var(--ck-muc-phu);
+  font-size: 0.92rem;
+}
+
+/* Hop keu goi hanh dong dang the (cot phai trang gioi thieu / lien he) */
+.ck-cta {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 1.5rem;
+  border-radius: 12px;
+  background: var(--ck-bien);
+  color: #e3ecf5;
+}
+
+.ck-cta-anh {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-size: cover;
+  background-position: center;
+  opacity: 0.22;
+}
+
+.ck-cta h2 {
+  color: #fff;
 }
 
 /* Moc thoi gian trang gioi thieu */
 .ck-moc {
   position: relative;
-  padding-left: 1.4rem;
-  border-left: 2px solid var(--sp-vien);
   display: grid;
-  gap: 1rem;
-}
-
-.ck-moc-item::before {
-  content: '';
-  position: absolute;
-  left: -0.46rem;
-  width: 0.85rem;
-  height: 0.85rem;
-  border-radius: 50%;
-  background: var(--ck-navy-2);
-  border: 2px solid var(--sp-the);
+  gap: 1.1rem;
+  padding-left: 1.4rem;
+  border-left: 2px solid var(--ck-vach);
 }
 
 .ck-moc-item {
   position: relative;
 }
 
+.ck-moc-item::before {
+  content: '';
+  position: absolute;
+  left: calc(-1.4rem - 7px);
+  top: 0.4rem;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ck-mat);
+  border: 2px solid var(--ck-tieu-de);
+}
+
 .ck-moc-item.ck-nay::before {
-  background: var(--ck-cam);
-  box-shadow: 0 0 0 4px rgba(255, 125, 45, 0.22);
+  background: var(--ck-cau);
+  border-color: var(--ck-cau);
 }
 
 .ck-moc-item h3 {
-  font-size: 0.94rem;
-  font-weight: 700;
   margin: 0;
-  color: var(--sp-chu);
+  color: var(--ck-tieu-de);
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 /* ---------------- PortBot ---------------- */
 .ck-pb-nut {
   position: fixed;
-  right: 18px;
-  bottom: 18px;
+  right: 20px;
+  bottom: 20px;
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  border: 0;
+  border: 2px solid rgba(255, 255, 255, 0.9);
   z-index: 1050;
   color: #fff;
-  font-size: 1.5rem;
-  background: linear-gradient(135deg, var(--ck-navy-2), var(--ck-xanh));
-  box-shadow: 0 12px 30px rgba(6, 40, 74, 0.45);
+  font-size: 1.45rem;
+  background: var(--ck-bien);
+  box-shadow: 0 10px 28px rgba(6, 26, 47, 0.4);
 }
 
 .ck-pb-nut::after {
@@ -893,33 +1913,34 @@
   position: absolute;
   inset: -6px;
   border-radius: 50%;
-  border: 2px solid rgba(56, 189, 248, 0.5);
-  animation: ck-song 2.4s ease-out infinite;
+  border: 2px solid var(--ck-cau);
+  opacity: 0;
+  animation: ck-song 2.4s ease-out 3;
 }
 
 @keyframes ck-song {
   0% {
     transform: scale(0.85);
-    opacity: 0.9;
+    opacity: 0.85;
   }
   100% {
-    transform: scale(1.35);
+    transform: scale(1.3);
     opacity: 0;
   }
 }
 
 .ck-pb-hop {
   position: fixed;
-  right: 18px;
-  bottom: 84px;
-  width: min(370px, calc(100vw - 36px));
-  height: min(520px, calc(100vh - 140px));
+  right: 20px;
+  bottom: 88px;
+  width: min(380px, calc(100vw - 40px));
+  height: min(540px, calc(100vh - 140px));
   z-index: 1051;
   display: flex;
   flex-direction: column;
-  background: var(--sp-the);
-  border: 1px solid var(--sp-vien);
-  border-radius: 1rem;
+  background: var(--ck-mat);
+  border: 1px solid var(--ck-vach);
+  border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 26px 60px rgba(3, 18, 36, 0.35);
 }
@@ -928,50 +1949,54 @@
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  padding: 0.7rem 0.85rem;
+  padding: 0.75rem 0.9rem;
   color: #fff;
-  background: linear-gradient(120deg, var(--ck-navy), var(--ck-navy-2));
+  background: var(--ck-bien);
 }
 
 .ck-pb-than {
   flex: 1 1 auto;
   overflow-y: auto;
-  padding: 0.85rem;
+  padding: 0.9rem;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  background: var(--sp-nen);
+  background: var(--ck-nen);
 }
 
 .ck-pb-tin {
   max-width: 86%;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.9rem;
-  font-size: 0.88rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 12px;
+  font-size: 0.93rem;
   white-space: pre-wrap;
   word-break: break-word;
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
 .ck-pb-tin.ck-bot {
   align-self: flex-start;
-  background: var(--sp-the);
-  border: 1px solid var(--sp-vien);
-  color: var(--sp-chu);
-  border-bottom-left-radius: 0.25rem;
+  background: var(--ck-mat);
+  border: 1px solid var(--ck-vach);
+  color: var(--ck-muc);
+  border-bottom-left-radius: 4px;
 }
 
 .ck-pb-tin.ck-toi {
   align-self: flex-end;
-  background: linear-gradient(135deg, var(--ck-navy-2), #1173c4);
+  background: var(--ck-bien);
   color: #fff;
-  border-bottom-right-radius: 0.25rem;
+  border-bottom-right-radius: 4px;
+}
+
+[data-bs-theme='dark'] .ck-pb-tin.ck-toi {
+  background: #1d4f82;
 }
 
 .ck-pb-nguon {
   align-self: flex-start;
-  font-size: 0.7rem;
-  color: var(--sp-chu-phu);
+  font-size: 0.75rem;
+  color: var(--ck-muc-phu);
 }
 
 .ck-pb-goi {
@@ -981,51 +2006,52 @@
 }
 
 .ck-pb-goi button {
-  border: 1px solid var(--sp-vien);
-  background: var(--sp-the);
-  color: var(--sp-chu);
+  padding: 0.22rem 0.7rem;
+  border: 1px solid var(--ck-vach);
   border-radius: 999px;
-  padding: 0.2rem 0.65rem;
-  font-size: 0.76rem;
+  background: var(--ck-mat);
+  color: var(--ck-muc);
+  font-size: 0.82rem;
 }
 
 .ck-pb-goi button:hover {
-  border-color: var(--ck-navy-2);
-  color: var(--ck-navy-2);
+  border-color: var(--ck-cau);
+  color: var(--ck-tieu-de);
 }
 
 .ck-pb-chan {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.55rem;
-  border-top: 1px solid var(--sp-vien);
-  background: var(--sp-the);
+  gap: 0.4rem;
+  padding: 0.6rem;
+  border-top: 1px solid var(--ck-vach);
+  background: var(--ck-mat);
 }
 
 .ck-pb-chan input {
   flex: 1 1 auto;
   min-width: 0;
-  border: 1px solid var(--sp-vien);
-  background: var(--sp-nen);
-  color: var(--sp-chu);
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--ck-vach);
   border-radius: 999px;
-  padding: 0.4rem 0.8rem;
-  font-size: 0.88rem;
+  background: var(--ck-nen);
+  color: var(--ck-muc);
+  font-size: 0.93rem;
 }
 
 .ck-pb-chan input:focus {
-  outline: 2px solid rgba(56, 189, 248, 0.45);
+  outline: 2px solid var(--ck-cau);
+  outline-offset: 1px;
 }
 
 .ck-pb-icon {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
   border-radius: 50%;
-  border: 1px solid var(--sp-vien);
-  background: var(--sp-the);
-  color: var(--sp-chu-phu);
+  border: 1px solid var(--ck-vach);
+  background: var(--ck-mat);
+  color: var(--ck-muc-phu);
   display: grid;
   place-items: center;
 }
@@ -1037,13 +2063,13 @@
 }
 
 .ck-pb-gui {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
   border-radius: 50%;
   border: 0;
-  color: #fff;
-  background: linear-gradient(135deg, var(--ck-navy-2), var(--ck-xanh));
+  color: var(--ck-tren-cau);
+  background: var(--ck-cau);
   display: grid;
   place-items: center;
 }
@@ -1054,7 +2080,7 @@
   height: 6px;
   margin-right: 3px;
   border-radius: 50%;
-  background: var(--sp-chu-phu);
+  background: var(--ck-muc-phu);
   animation: ck-go 1s infinite;
 }
 
@@ -1081,107 +2107,40 @@
 
 .ck-zalo {
   position: fixed;
-  right: 18px;
-  bottom: 84px;
+  right: 24px;
+  bottom: 90px;
   z-index: 1049;
   width: 48px;
   height: 48px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-weight: 800;
+  font-weight: 700;
   font-size: 0.82rem;
   color: #fff;
   text-decoration: none;
   background: #0068ff;
-  box-shadow: 0 10px 24px rgba(0, 104, 255, 0.4);
+  box-shadow: 0 8px 22px rgba(0, 104, 255, 0.35);
 }
 
 .ck-zalo:hover {
   color: #fff;
-  filter: brightness(1.1);
+  filter: brightness(1.08);
 }
 
-/* Khi khung chat mo thi day nut Zalo len de khong che nhau */
+/* Khi khung chat mo thi an nut Zalo de khong che nhau */
 .ck-web.ck-chat-mo .ck-zalo {
   display: none;
 }
 
-/* ---------------- Hieu ung xuat hien (IntersectionObserver) ---------------- */
+/* ---------------- Hien dan khi cuon toi (IntersectionObserver) — chi mo dan, khong truot ---------------- */
 .ck-hien {
   opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 0.6s ease, transform 0.6s ease;
+  transition: opacity 0.5s ease;
 }
 
 .ck-hien.ck-ro {
   opacity: 1;
-  transform: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ck-hien,
-  .ck-hien.ck-ro {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-
-  .ck-chay-day,
-  .ck-hero-nen,
-  .ck-quet::after,
-  .ck-pb-nut::after,
-  .ck-cham {
-    animation: none;
-  }
-}
-
-@media (max-width: 575.98px) {
-  .ck-hero {
-    padding: 2.4rem 0 3rem;
-  }
-
-  .ck-muc {
-    padding: 2rem 0;
-  }
-
-  .ck-so-band {
-    margin-top: -1.6rem;
-  }
-
-  .ck-anh {
-    height: 150px;
-  }
-}
-
-/* Nut doi giao dien sang/toi dung chung, dat tren nen navy cua dau trang */
-.ck-dau .sp-nut-tron {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.3);
-  color: #ffd98a;
-}
-
-.ck-dau .sp-nut-tron:hover {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: rgba(255, 255, 255, 0.55);
-}
-
-/* Muc bam trong menu thu xuong (vd nut Dang xuat) */
-.ck-nhom-hop .ck-nut-nhom {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  width: 100%;
-  padding: 0.45rem 0.6rem;
-  border: 0;
-  border-radius: 0.5rem;
-  background: none;
-  font-size: 0.88rem;
-  text-align: left;
-}
-
-.ck-nhom-hop .ck-nut-nhom:hover {
-  background: rgba(220, 38, 38, 0.1);
 }
 
 /* Cac the dich vu / AI dung the <button> van phai giong the tinh */
@@ -1189,4 +2148,169 @@ button.ck-the {
   text-align: left;
   font: inherit;
   color: inherit;
+}
+
+/* ---------------- Man hinh vua va nho ---------------- */
+@media (max-width: 991.98px) {
+  .ck-van-hanh-luoi {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .ck-van-hanh-luoi > div:nth-child(3) {
+    border-left: 0;
+  }
+
+  .ck-van-hanh-luoi > div:nth-child(n + 3) {
+    border-top: 1px solid var(--ck-vach);
+  }
+
+  .ck-cc-luoi {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ck-dai-toi {
+    padding: 3.5rem 0;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .ck-muc {
+    padding: 3rem 0;
+  }
+
+  .ck-bieu-phi {
+    grid-template-columns: 1fr;
+  }
+
+  .ck-kham {
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: 130px;
+  }
+
+  .ck-kham > :first-child {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+
+  /* 2 cot: anh thu 6 dung le 1 o -> trai het hang */
+  .ck-kham > :nth-child(6):last-child {
+    grid-column: span 2;
+  }
+
+  .ck-tin-nho {
+    grid-template-columns: 120px 1fr;
+  }
+
+  .ck-tin-lon {
+    min-height: 300px;
+  }
+
+  /* bang lich tau thanh tung the: moi o hien kem ten cot */
+  .ck-lich thead {
+    display: none;
+  }
+
+  .ck-lich tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem 1rem;
+    padding: 1rem 1.1rem;
+    border-bottom: 1px solid var(--ck-vach);
+  }
+
+  .ck-lich tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .ck-lich td {
+    padding: 0;
+    border: 0;
+  }
+
+  .ck-lich tbody tr:hover td {
+    background: none;
+  }
+
+  .ck-lich td[data-cot]::before {
+    content: attr(data-cot);
+    display: block;
+    color: var(--ck-muc-phu);
+    font-size: 0.78rem;
+    font-weight: 500;
+  }
+
+  .ck-hang-tau-nhan {
+    max-width: none;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .ck-hero-trong {
+    padding-top: 2.5rem;
+  }
+
+  .ck-tra-hang {
+    flex-direction: column;
+  }
+
+  .ck-ma {
+    grid-template-columns: 3fr 1.3fr 5fr 2fr;
+  }
+
+  .ck-ma-ky {
+    font-size: 1rem;
+    letter-spacing: 0.1em;
+    padding: 0.2rem 0.25rem;
+  }
+
+  .ck-ma-nhan {
+    font-size: 0.68rem;
+  }
+
+  .ck-van-hanh-luoi > div {
+    padding: 0.9rem 1rem 1rem;
+  }
+
+  .ck-cc-luoi {
+    grid-template-columns: 1fr;
+  }
+
+  .ck-ban-tin form {
+    flex-basis: 100%;
+  }
+
+  .ck-dau-hang {
+    gap: 0.75rem;
+  }
+
+  .ck-hieu-ten small {
+    display: none;
+  }
+}
+
+/* ---------------- Giam chuyen dong ---------------- */
+@media (prefers-reduced-motion: reduce) {
+  .ck-hien,
+  .ck-hien.ck-ro {
+    opacity: 1;
+    transition: none;
+  }
+
+  .ck-tin-lon .ck-tin-anh {
+    transition: none;
+  }
+
+  .ck-chay-day,
+  .ck-hero-trong,
+  .ck-tin-nhan .ck-cham,
+  .ck-pb-nut::after {
+    animation: none;
+  }
+
+  .ck-hd-dap,
+  .ck-hd-dap > div,
+  .ck-hd-dau::before,
+  .ck-hd-dau::after {
+    transition: none;
+  }
 }

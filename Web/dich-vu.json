@@ -31,6 +31,17 @@
         "ghiChu": "Tai video toi 200 MB + xu ly video toi 10 phut"
       },
       {
+        "ten": "ai-doc-giay-to",
+        "dichVu": "ai-thi-giac",
+        "duongDan": "/api/ai-thi-giac/giay-to/doc",
+        "khopChinhXac": true,
+        "phuongThuc": [
+          "POST"
+        ],
+        "thoiGianChoGiay": 120,
+        "ghiChu": "Qwen3-VL doc to phieu thong tin tai xe: 5-25 giay tuy GPU dang ban"
+      },
+      {
         "ten": "cong-dong-bo",
         "dichVu": "cong",
         "duongDan": "/api/cong/dong-bo",
@@ -249,6 +260,7 @@
         "DemXeCong",
         "LenhGiaoNhan",
         "PhieuCan",
+        "TaiLieuTaiXe",
         "TaiXe",
         "XeRaVao",
         "XungDemXe"

@@ -1,0 +1,738 @@
+/* ==========================================================================
+   SmartPort — LOP BE MAT & PHAN HOI THAO TAC (22/11/2026)
+   Nguyen tac: KHONG co chuyen dong trang tri. Moi chuyen dong tra loi MOT thao tac cua nguoi dung:
+     bam              -> phim lun 1px + song lan tu diem cham (src/utils/hieuUng.js)
+     chuyen man hinh  -> vach cam chay tren dinh + noi dung hien dan (components/khung/VachChuyenTrang.jsx)
+     mo hop thoai / menu tha -> bat ra tu 97%
+   He dieu hanh bat "giam chuyen dong" -> tat het (khoi cuoi tep).
+   Nap SAU styles.css. Khong doi bo cuc, khong doi ten lop nao.
+   ========================================================================== */
+:root {
+  --sp-xanh-cang: #1259b8;        /* xanh hanh dong (thay xanh mac dinh #0d6efd cua Bootstrap) */
+  --sp-xanh-cang-2: #0f4fa6;
+  --sp-xanh-cang-3: #0c458f;
+  --sp-nha-phim: cubic-bezier(0.2, 0.9, 0.3, 1.25);
+  --sp-bong-the: 0 1px 2px rgba(15, 23, 42, 0.05), 0 10px 24px -18px rgba(15, 23, 42, 0.3);
+  --sp-vong-tieu-diem: 0 0 0 0.22rem rgba(18, 89, 184, 0.17);
+}
+
+:root:not([data-bs-theme='dark']) {
+  --bs-primary: #1259b8;
+  --bs-primary-rgb: 18, 89, 184;
+  --bs-link-color: #1259b8;
+  --bs-link-color-rgb: 18, 89, 184;
+  --bs-link-hover-color: #0c458f;
+  --bs-link-hover-color-rgb: 12, 69, 143;
+}
+
+[data-bs-theme='dark'] {
+  --sp-bong-the: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 14px 30px -20px rgba(0, 0, 0, 0.85);
+  --sp-vong-tieu-diem: 0 0 0 0.22rem rgba(96, 165, 250, 0.22);
+}
+
+::selection {
+  background: rgba(249, 115, 22, 0.26);
+}
+
+/* ---------------- So lieu van hanh: chu so deu cot ---------------- */
+.table,
+.sp-chi-so-so,
+.sp-so-lon,
+.sp-bien-so,
+.sp-tong-tien,
+.sp-so-menu {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- Mau hanh dong chinh ---------------- */
+.btn-primary {
+  --bs-btn-bg: var(--sp-xanh-cang);
+  --bs-btn-border-color: var(--sp-xanh-cang-2);
+  --bs-btn-hover-bg: var(--sp-xanh-cang-2);
+  --bs-btn-hover-border-color: var(--sp-xanh-cang-3);
+  --bs-btn-active-bg: var(--sp-xanh-cang-3);
+  --bs-btn-active-border-color: #0a3b7c;
+  --bs-btn-disabled-bg: var(--sp-xanh-cang);
+  --bs-btn-disabled-border-color: var(--sp-xanh-cang);
+  --bs-btn-focus-shadow-rgb: 18, 89, 184;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--sp-xanh-cang);
+  --bs-btn-border-color: var(--sp-xanh-cang);
+  --bs-btn-hover-bg: var(--sp-xanh-cang);
+  --bs-btn-hover-border-color: var(--sp-xanh-cang);
+  --bs-btn-active-bg: var(--sp-xanh-cang-2);
+  --bs-btn-active-border-color: var(--sp-xanh-cang-2);
+  --bs-btn-disabled-color: var(--sp-xanh-cang);
+  --bs-btn-disabled-border-color: var(--sp-xanh-cang);
+  --bs-btn-focus-shadow-rgb: 18, 89, 184;
+}
+
+[data-bs-theme='dark'] .btn-outline-primary {
+  --bs-btn-color: #7fb0f5;
+  --bs-btn-border-color: #3d79cf;
+}
+
+.pagination {
+  --bs-pagination-active-bg: var(--sp-xanh-cang);
+  --bs-pagination-active-border-color: var(--sp-xanh-cang);
+}
+
+.nav-pills {
+  --bs-nav-pills-link-active-bg: var(--sp-xanh-cang);
+}
+
+.dropdown-menu {
+  --bs-dropdown-link-active-bg: var(--sp-xanh-cang);
+}
+
+.list-group {
+  --bs-list-group-active-bg: var(--sp-xanh-cang);
+  --bs-list-group-active-border-color: var(--sp-xanh-cang);
+}
+
+.progress,
+.progress-stacked {
+  --bs-progress-bar-bg: var(--sp-xanh-cang);
+}
+
+/* ---------------- Nut: mat phim co do noi, bam thi lun ---------------- */
+.btn {
+  transition:
+    transform 0.14s var(--sp-nha-phim),
+    box-shadow 0.18s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-success,
+.btn-danger,
+.btn-warning,
+.btn-info,
+.btn-dark,
+.sp-nut-tim {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0) 55%, rgba(2, 6, 23, 0.07));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 1px 2px rgba(15, 23, 42, 0.2);
+}
+
+.btn-light,
+[class*='btn-outline-'] {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.07);
+}
+
+@media (hover: hover) {
+  .btn-primary:hover,
+  .btn-secondary:hover,
+  .btn-success:hover,
+  .btn-danger:hover,
+  .btn-warning:hover,
+  .btn-info:hover,
+  .btn-dark:hover,
+  .sp-nut-tim:hover {
+    transform: translateY(-1px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      0 7px 16px -8px rgba(15, 23, 42, 0.55);
+  }
+
+  .btn-light:hover,
+  [class*='btn-outline-']:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px -9px rgba(15, 23, 42, 0.45);
+  }
+}
+
+.btn:not(:disabled):not(.disabled):active {
+  transform: translateY(1px) scale(0.985);
+  transition-duration: 0.04s;
+}
+
+.btn-primary:not(:disabled):active,
+.btn-secondary:not(:disabled):active,
+.btn-success:not(:disabled):active,
+.btn-danger:not(:disabled):active,
+.btn-warning:not(:disabled):active,
+.btn-info:not(:disabled):active,
+.btn-dark:not(:disabled):active,
+.sp-nut-tim:not(:disabled):active {
+  background-image: linear-gradient(180deg, rgba(2, 6, 23, 0.12), rgba(2, 6, 23, 0));
+  box-shadow: inset 0 2px 5px rgba(2, 6, 23, 0.34);
+}
+
+.btn-light:not(:disabled):active,
+[class*='btn-outline-']:not(:disabled):active {
+  box-shadow: inset 0 2px 4px rgba(2, 6, 23, 0.16);
+}
+
+.btn:disabled,
+.btn.disabled {
+  background-image: none;
+  box-shadow: none;
+}
+
+/* nut tron tren thanh tren (chuong, giao dien toi...) */
+.sp-nut-tron {
+  transition:
+    transform 0.14s var(--sp-nha-phim),
+    border-color 0.15s ease,
+    box-shadow 0.18s ease;
+}
+
+.sp-nut-tron:active {
+  transform: scale(0.9);
+  transition-duration: 0.04s;
+}
+
+/* ---------------- Song lan tu diem cham (phan tu do hieuUng.js tao, nam o body) ---------------- */
+.sp-song-vung {
+  position: fixed;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2500;
+}
+
+.sp-song {
+  position: absolute;
+  border-radius: 50%;
+  transform: scale(0);
+  opacity: 1;
+  animation: sp-song-lan 0.5s cubic-bezier(0.2, 0.6, 0.3, 1) forwards;
+}
+
+@keyframes sp-song-lan {
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* ---------------- Menu trai ---------------- */
+.sp-menu {
+  --sp-song-mau: rgba(249, 115, 22, 0.34);       /* song mau cam container tren nen xanh navy */
+}
+
+.sp-menu .nav-link {
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-left-color 0.2s ease,
+    padding-left 0.18s var(--sp-nha-phim);
+}
+
+@media (hover: hover) {
+  .sp-menu .nav-link:hover {
+    padding-left: 1.42rem;
+  }
+}
+
+.sp-menu .nav-link.active {
+  background: linear-gradient(90deg, rgba(249, 115, 22, 0.24), rgba(249, 115, 22, 0.05));
+  box-shadow: inset 0 0 0 1px rgba(249, 115, 22, 0.1);
+}
+
+.sp-menu .nav-link:active {
+  background: rgba(255, 255, 255, 0.11);
+}
+
+.sp-nhom-menu-dau {
+  transition: color 0.15s ease;
+}
+
+.sp-menu .nav-link:focus-visible,
+.sp-nhom-menu-dau:focus-visible {
+  outline: 2px solid var(--sp-cam);
+  outline-offset: -2px;
+}
+
+.sp-menu-cuon {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+}
+
+.sp-menu-cuon::-webkit-scrollbar {
+  width: 8px;
+}
+
+.sp-menu-cuon::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+}
+
+.sp-menu-cuon::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.36);
+}
+
+/* ---------------- Thanh tren + the ---------------- */
+.sp-dau {
+  box-shadow: 0 8px 18px -18px rgba(15, 23, 42, 0.55);
+}
+
+.sp-the,
+.sp-chi-so {
+  box-shadow: var(--sp-bong-the);
+}
+
+/* ---------------- Bang: dong dang re chuot sang len, dong bam duoc thi nhay khi bam ---------------- */
+.table > tbody > tr > * {
+  transition: box-shadow 0.12s ease;
+}
+
+@media (hover: hover) {
+  .table > tbody > tr:not(.table-active):hover > * {
+    --bs-table-bg-state: rgba(18, 89, 184, 0.045);
+  }
+
+  [data-bs-theme='dark'] .table > tbody > tr:not(.table-active):hover > * {
+    --bs-table-bg-state: rgba(148, 197, 255, 0.06);
+  }
+}
+
+.sp-dong-bam:active > * {
+  --bs-table-bg-state: rgba(18, 89, 184, 0.13);
+}
+
+.table-responsive,
+.sp-bang-cuon {
+  scrollbar-width: thin;
+}
+
+/* ---------------- O nhap: vong tieu diem theo mau cang ---------------- */
+.form-control:focus,
+.form-select:focus {
+  border-color: #6f9fde;
+  box-shadow: var(--sp-vong-tieu-diem);
+}
+
+.form-check-input {
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-position 0.15s ease-in-out,
+    transform 0.12s var(--sp-nha-phim);
+}
+
+.form-check-input:checked {
+  background-color: var(--sp-xanh-cang);
+  border-color: var(--sp-xanh-cang);
+}
+
+.form-check-input:focus {
+  border-color: #6f9fde;
+  box-shadow: var(--sp-vong-tieu-diem);
+}
+
+.form-check-input:not(:disabled):active {
+  transform: scale(0.9);
+}
+
+/* ---------------- Phan trang, muc danh sach, tab ---------------- */
+.page-link,
+.dropdown-item,
+.list-group-item-action,
+.nav-tabs .nav-link,
+.nav-pills .nav-link {
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.12s var(--sp-nha-phim);
+}
+
+.page-link:active,
+.nav-pills .nav-link:active {
+  transform: scale(0.95);
+}
+
+/* ---------------- Mo hop thoai / menu tha / hop thong bao: bat ra tu cho mo ---------------- */
+.modal.show .modal-dialog {
+  animation: sp-bat-ra 0.2s var(--sp-nha-phim) both;
+}
+
+.modal-backdrop.show {
+  animation: sp-hien 0.18s ease both;
+  backdrop-filter: blur(2px);
+}
+
+.dropdown-menu.show,
+.sp-tim-ket-qua,
+.sp-hop-thong-bao {
+  animation: sp-tha-xuong 0.15s ease-out both;
+}
+
+@keyframes sp-bat-ra {
+  from {
+    opacity: 0;
+    scale: 0.97;
+    translate: 0 8px;
+  }
+}
+
+@keyframes sp-tha-xuong {
+  from {
+    opacity: 0;
+    translate: 0 -5px;
+  }
+}
+
+@keyframes sp-hien {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------------- Chuyen man hinh ---------------- */
+.sp-trang > * {
+  animation: sp-hien 0.22s ease both;      /* chi do mo: khong dung transform de hop thoai (position: fixed) khong lech */
+}
+
+.sp-vach-chuyen {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 3px;
+  z-index: 3000;
+  pointer-events: none;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--sp-cam), #fdba74);
+  box-shadow: 0 0 10px rgba(249, 115, 22, 0.55);
+  animation: sp-vach-chay 0.75s cubic-bezier(0.3, 0.7, 0.2, 1) forwards;
+}
+
+@keyframes sp-vach-chay {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  65% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+/* ---------------- Ton trong cai dat "giam chuyen dong" cua he dieu hanh ---------------- */
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .sp-nut-tron,
+  .sp-menu .nav-link,
+  .form-check-input,
+  .page-link,
+  .dropdown-item,
+  .list-group-item-action,
+  .nav-tabs .nav-link,
+  .nav-pills .nav-link,
+  .table > tbody > tr > * {
+    transition: none;
+  }
+
+  .btn:hover,
+  .btn:not(:disabled):not(.disabled):active,
+  .sp-nut-tron:active,
+  .form-check-input:not(:disabled):active,
+  .page-link:active,
+  .nav-pills .nav-link:active {
+    transform: none;
+  }
+
+  .sp-menu .nav-link:hover {
+    padding-left: 1.25rem;
+  }
+
+  .modal.show .modal-dialog,
+  .modal-backdrop.show,
+  .dropdown-menu.show,
+  .sp-tim-ket-qua,
+  .sp-hop-thong-bao,
+  .sp-trang > * {
+    animation: none;
+  }
+
+  .sp-song-vung,
+  .sp-vach-chuyen {
+    display: none;
+  }
+}
+
+/* ---------------- Cho tai: khung xuong co vet sang chay qua (components/DangTai.jsx) ---------------- */
+.sp-dang-tai {
+  max-width: 560px;
+  margin-inline: auto;
+}
+
+.sp-xuong {
+  height: 12px;
+  margin: 0 auto 11px;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--sp-vien) 25%,
+    color-mix(in srgb, var(--sp-vien) 45%, var(--sp-the)) 37%,
+    var(--sp-vien) 63%
+  );
+  background-size: 400% 100%;
+  animation: sp-xuong-chay 1.25s ease-in-out infinite;
+}
+
+.sp-xuong:first-child {
+  height: 16px;
+  margin-bottom: 16px;
+}
+
+.sp-dang-tai-chu {
+  margin-top: 14px;
+  font-size: 0.85rem;
+}
+
+@keyframes sp-xuong-chay {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* ---------------- Doi giao dien sang / toi: lan ra theo vong tron tu nut bam (NutGiaoDien.jsx) ---------------- */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 0;
+}
+
+::view-transition-new(root) {
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-xuong {
+    animation: none;
+  }
+}
+
+/* =====================================================================
+   CANG NHO KHI BAM NUT (23/11/2026) — phan tu do utils/cangNho.js tao, nam o <body>
+   tia nuoc bien phun tu diem cham + bong nuoc chua cang tau nho noi len roi vo
+   ===================================================================== */
+.sp-cn-cum,
+.sp-cn-bong {
+  position: fixed;
+  pointer-events: none;
+  z-index: 2600;
+}
+
+.sp-cn-cum {
+  width: 0;
+  height: 0;
+  z-index: 2601;
+}
+
+.sp-cn-giot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50% 50% 50% 50% / 62% 62% 40% 40%;
+  background: radial-gradient(circle at 35% 30%, #f0f9ff 0 22%, #7dd3fc 45%, #0284c7 100%);
+  box-shadow: 0 0 0 0.5px rgba(2, 132, 199, 0.35);
+  opacity: 0;
+  animation: sp-cn-giot-bay var(--tg, 0.8s) var(--tre, 0s) forwards;
+}
+
+@keyframes sp-cn-giot-bay {
+  0% {
+    transform: translate(-50%, -50%) scale(0.4);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.1, 0.7, 0.35, 1);
+  }
+  12% {
+    opacity: 1;
+  }
+  52% {
+    transform: translate(calc(-50% + var(--dx) * 0.62), calc(-50% + var(--dy))) scale(1);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.5);
+  }
+  100% {
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) * 0.25 + 18px)) scale(0.55);
+    opacity: 0;
+  }
+}
+
+/* vong nuoc loang ra o diem cham */
+.sp-cn-vong {
+  position: absolute;
+  left: -22px;
+  top: -7px;
+  width: 44px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(14, 165, 233, 0.6);
+  transform: scale(0.2);
+  opacity: 0.9;
+  animation: sp-cn-vong-loang 0.6s ease-out forwards;
+}
+
+@keyframes sp-cn-vong-loang {
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+.sp-cn-bong {
+  width: 96px;
+  height: 96px;
+  filter: drop-shadow(0 8px 14px rgba(3, 105, 161, 0.28));
+  transform-origin: 50% 100%;
+  animation: sp-cn-bong-noi 1.5s cubic-bezier(0.3, 0.7, 0.4, 1) forwards;
+}
+
+.sp-cn-bong.duoi {
+  transform-origin: 50% 0;
+  --sp-cn-huong: -1;
+}
+
+.sp-cn-bong svg {
+  display: block;
+  overflow: visible;
+}
+
+@keyframes sp-cn-bong-noi {
+  0% {
+    transform: translateY(calc(var(--sp-cn-huong, 1) * 26px)) scale(0.25);
+    opacity: 0;
+  }
+  16% {
+    transform: translateY(calc(var(--sp-cn-huong, 1) * -6px)) scale(1.07);
+    opacity: 1;
+  }
+  26% {
+    transform: translateY(0) scale(1);
+  }
+  80% {
+    transform: translateY(calc(var(--sp-cn-huong, 1) * -10px)) scale(1);
+    opacity: 1;
+  }
+  86% {
+    transform: translateY(calc(var(--sp-cn-huong, 1) * -11px)) scale(1.14);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(calc(var(--sp-cn-huong, 1) * -12px)) scale(1.3);
+    opacity: 0;
+  }
+}
+
+/* chuyen dong nho ben trong bong: tau lac, song truot, can cau ha container, den hai dang nhay, khoi bay */
+.sp-cn-bong .sp-cn-tau {
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+  animation: sp-cn-lac 0.75s ease-in-out infinite alternate;
+}
+
+@keyframes sp-cn-lac {
+  from {
+    transform: rotate(-4deg) translateY(0);
+  }
+  to {
+    transform: rotate(3.5deg) translateY(1.2px);
+  }
+}
+
+.sp-cn-bong .sp-cn-song1 {
+  animation: sp-cn-truot 1.1s linear infinite;
+}
+
+.sp-cn-bong .sp-cn-song2 {
+  animation: sp-cn-truot 1.6s linear infinite reverse;
+}
+
+@keyframes sp-cn-truot {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(12px);
+  }
+}
+
+.sp-cn-bong .sp-cn-mam {
+  animation: sp-cn-ha 1.3s ease-in-out forwards;
+}
+
+@keyframes sp-cn-ha {
+  0%,
+  20% {
+    transform: translateY(-6px);
+  }
+  100% {
+    transform: translateY(3px);
+  }
+}
+
+.sp-cn-bong .sp-cn-den {
+  animation: sp-cn-nhay 0.45s steps(2, jump-none) infinite alternate;
+}
+
+@keyframes sp-cn-nhay {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.25;
+  }
+}
+
+.sp-cn-bong .sp-cn-khoi {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sp-cn-khoi-bay 1s ease-out infinite;
+}
+
+.sp-cn-bong .sp-cn-khoi.k2 {
+  animation-delay: 0.5s;
+}
+
+@keyframes sp-cn-khoi-bay {
+  from {
+    transform: translate(0, 0) scale(0.5);
+    opacity: 0.9;
+  }
+  to {
+    transform: translate(-5px, -12px) scale(1.6);
+    opacity: 0;
+  }
+}
+
+.sp-cn-bong .sp-cn-chim {
+  animation: sp-cn-bay 1.5s ease-in-out forwards;
+}
+
+@keyframes sp-cn-bay {
+  from {
+    transform: translate(-14px, 4px);
+  }
+  to {
+    transform: translate(10px, -2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-cn-cum,
+  .sp-cn-bong {
+    display: none;
+  }
+}

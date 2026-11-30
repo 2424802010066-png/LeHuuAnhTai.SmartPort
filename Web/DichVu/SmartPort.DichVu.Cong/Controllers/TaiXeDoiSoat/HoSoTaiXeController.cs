@@ -16,7 +16,8 @@ namespace SmartPort.Api.Controllers.TaiXeDoiSoat
     /// <summary>
     /// Hồ sơ tài xế (thay màn hình MVC Admin/TaiXe): quét mã QR thẻ CCCD gắn chip, OCR bằng lái,
     /// lưu hồ sơ và ghi nhận tài xế vào cổng. Đây là DỮ LIỆU CÁ NHÂN — chỉ Admin/Nhân viên đã đăng nhập.
-    /// Hệ thống không lưu ảnh giấy tờ: trình duyệt chỉ gửi chuỗi QR / văn bản OCR, máy chủ tự bóc trường.
+    /// Quét thẻ CCCD / bằng lái không lưu ảnh giấy tờ: trình duyệt chỉ gửi chuỗi QR / văn bản OCR, máy chủ tự bóc trường.
+    /// Riêng tờ phiếu thông tin tài xế chụp bằng camera (23/11/2026) được lưu ảnh vào hồ sơ — xem TaiLieuTaiXeController.
     /// </summary>
     [Route("api/ho-so-tai-xe")]
     [Authorize(Roles = "Admin,NhanVien")]
@@ -307,6 +308,8 @@ namespace SmartPort.Api.Controllers.TaiXeDoiSoat
 
             // Go lien ket o cac luot xe truoc khi xoa, tranh de lai ma tai xe mo coi
             foreach (var x in db.XeRaVaos.Where(x => x.MaTX == t.MaTX).ToList()) x.MaTX = null;
+            // tai lieu trong ho so (anh phieu thong tin, bien so, container, can xe) xoa theo ho so
+            db.TaiLieuTaiXes.RemoveRange(db.TaiLieuTaiXes.Where(x => x.MaTX == t.MaTX));
             db.TaiXes.Remove(t);
             db.SaveChanges();
 

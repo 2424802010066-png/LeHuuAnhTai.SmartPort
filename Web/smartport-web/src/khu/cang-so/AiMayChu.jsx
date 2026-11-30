@@ -3,6 +3,7 @@ import { goiApi } from '../../api/client'
 import { useApi } from '../../api/useApi'
 import { NhanTrangThai, TheChiSo, TheNoiDung, Truong } from '../../components/ui'
 import { useThaoTac } from '../../hooks/useThaoTac'
+import AiCamera from './AiCamera'
 import AiVideo from './AiVideo'
 import { MAU_BIEN_CHAC, MAU_BIEN_NGHI, MAU_LOP, NHAN_VIDEO, TEN_LOP, laVideo, veKhung } from './aiMau'
 import './cang-so.css'
@@ -193,6 +194,8 @@ export default function AiMayChu() {
   const [che, setChe] = useState('anh')
   const [videoTuAnh, setVideoTuAnh] = useState(null)
   const cs = mh?.chiSoTest ?? {}
+  // may chu gui 2 so cho bien so: tren nhan da ra (so chinh) va tren nhan goc cua bo du lieu (de doi chieu)
+  const nhanGoc = (x) => (cs.bienSoDaRaNhan && x != null ? ` — nhãn đã rà; nhãn gốc ${phanTram(x)}` : '')
 
   return (
     <>
@@ -205,10 +208,10 @@ export default function AiMayChu() {
       )}
       <div className="row g-3 mb-3">
         <div className="col-6 col-lg-3">
-          <TheChiSo icon="bi-car-front" mau="xanh" so={phanTram(cs.bienSoDauCuoi)} nhan="biển số — nguyên ảnh camera (test)" />
+          <TheChiSo icon="bi-car-front" mau="xanh" so={phanTram(cs.bienSoDauCuoi)} nhan={'biển số — nguyên ảnh camera (test)' + nhanGoc(cs.bienSoDauCuoiNhanGoc)} />
         </div>
         <div className="col-6 col-lg-3">
-          <TheChiSo icon="bi-card-text" mau="la" so={phanTram(cs.bienSoAnhCat)} nhan="biển số — ảnh biển đã cắt (test)" />
+          <TheChiSo icon="bi-card-text" mau="la" so={phanTram(cs.bienSoAnhCat)} nhan={'biển số — ảnh biển đã cắt (test)' + nhanGoc(cs.bienSoAnhCatNhanGoc)} />
         </div>
         <div className="col-6 col-lg-3">
           <TheChiSo icon="bi-box-seam" mau="cam" so={phanTram(cs.containerToanAnh)} nhan="mã container — nguyên ảnh (test)" />
@@ -231,6 +234,12 @@ export default function AiMayChu() {
             Video
           </button>
         </li>
+        <li className="nav-item" role="presentation">
+          <button type="button" role="tab" aria-selected={che === 'camera'} className={'nav-link' + (che === 'camera' ? ' active' : '')} onClick={() => setChe('camera')}>
+            <i className="bi bi-webcam me-1" />
+            Camera trực tiếp
+          </button>
+        </li>
       </ul>
 
       {/* giu ca 2 che do trong DOM: chuyen tab khong mat video dang xu ly */}
@@ -246,6 +255,8 @@ export default function AiMayChu() {
       <div className={che === 'video' ? '' : 'd-none'}>
         <AiVideo tatDichVu={!!loiMh} tepNgoai={videoTuAnh} />
       </div>
+      {/* camera chi gan khi dang mo tab: roi tab la tat camera, khong gui khung ngam */}
+      {che === 'camera' && <AiCamera tatDichVu={!!loiMh} />}
 
       <TheNoiDung tieuDe="Mô hình đang nạp" icon="bi-boxes" lop="mt-3">
         <ul className="small mb-0 cs-giai-thich">

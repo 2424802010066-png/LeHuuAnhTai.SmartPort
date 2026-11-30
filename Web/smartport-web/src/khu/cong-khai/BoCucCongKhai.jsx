@@ -1,9 +1,16 @@
+import '@fontsource/barlow/400.css'
+import '@fontsource/barlow/500.css'
+import '@fontsource/barlow/600.css'
+import '@fontsource/barlow/700.css'
+import '@fontsource/barlow-condensed/600.css'
+import '@fontsource/barlow-condensed/700.css'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { goiApi } from '../../api/client'
 import { useApi } from '../../api/useApi'
 import { useAuth } from '../../auth/AuthContext'
 import DangTai from '../../components/DangTai'
+import NutCangNho from '../../components/khung/NutCangNho'
 import NutGiaoDien from '../../components/khung/NutGiaoDien'
 import { useThaoTac } from '../../hooks/useThaoTac'
 import LogoSmartPort from './LogoSmartPort'
@@ -25,7 +32,7 @@ const MENU = [
 
 const TIEN_ICH = [
   { duong: '/cong', ten: 'Tình trạng cổng (trực tiếp)', icon: 'bi-broadcast' },
-  { duong: '/taixe', ten: 'Cổng tài xế · check-in', icon: 'bi-person-badge' },
+  { duong: '/taixe', ten: 'Cổng tài xế, check-in', icon: 'bi-person-badge' },
   { duong: '/mobile', ten: 'Ứng dụng di động', icon: 'bi-phone' },
 ]
 
@@ -90,16 +97,16 @@ export default function BoCucCongKhai() {
 
       <header className="ck-dau" ref={dauRef}>
         <div className="container">
-          <div className="d-flex align-items-center gap-3 py-2">
-            <Link to="/" className="ck-hieu">
+          <div className="ck-dau-hang">
+            <Link to="/" className="ck-hieu" aria-label="SmartPort, về trang chủ">
               <LogoSmartPort />
-              <span>
-                SmartPort
-                <small>Cảng quốc tế · AI Logistics</small>
+              <span className="ck-hieu-ten">
+                <b>SmartPort</b>
+                <small>Cảng quốc tế Cát Lái</small>
               </span>
             </Link>
 
-            <nav className="ck-menu ms-auto ck-an-nho" aria-label="Menu website">
+            <nav className="ck-menu ck-an-nho" aria-label="Menu website">
               {MENU.map((m) => (
                 <NavLink key={m.duong} to={m.duong} end={m.dungHan} className={({ isActive }) => (isActive ? 'ck-dang' : '')}>
                   {m.ten}
@@ -123,25 +130,25 @@ export default function BoCucCongKhai() {
               </div>
             </nav>
 
-            <div className="d-flex align-items-center gap-2 ms-auto ms-xl-0">
+            <div className="ck-dau-phai">
+              <NutCangNho lop="me-1" />
               <NutGiaoDien />
 
               {!taiKhoan && (
                 <>
-                  <Link className="ck-nut-vao d-none d-sm-inline-block" to="/account/register">
-                    <i className="bi bi-person-plus me-1" />
+                  <Link className="ck-nut-vao d-none d-sm-inline-flex" to="/account/register">
                     Đăng ký
                   </Link>
                   <Link className="ck-nut-chinh" to="/account/login">
-                    <i className="bi bi-box-arrow-in-right me-1" />
+                    <i className="bi bi-box-arrow-in-right" />
                     Đăng nhập
                   </Link>
                 </>
               )}
 
               {laNoiBo && (
-                <Link className="ck-nut-chinh d-none d-sm-inline-block" to="/admin">
-                  <i className="bi bi-speedometer2 me-1" />
+                <Link className="ck-nut-chinh d-none d-sm-inline-flex" to="/admin">
+                  <i className="bi bi-speedometer2" />
                   Trang quản trị
                 </Link>
               )}
@@ -149,9 +156,9 @@ export default function BoCucCongKhai() {
               {taiKhoan && (
                 <div className="ck-nhom">
                   <button type="button" className="ck-nut-vao" onClick={() => doiNhom('taiKhoan')} aria-expanded={nhomMo === 'taiKhoan'}>
-                    <i className="bi bi-person-circle me-1" />
+                    <i className="bi bi-person-circle" />
                     <span className="d-none d-md-inline">{taiKhoan.hoTen || taiKhoan.tenDangNhap}</span>
-                    <i className="bi bi-chevron-down small ms-1" />
+                    <i className="bi bi-chevron-down small" />
                   </button>
                   {nhomMo === 'taiKhoan' && (
                     <div className="ck-nhom-hop">
@@ -239,7 +246,6 @@ export default function BoCucCongKhai() {
         <Suspense fallback={<DangTai chu="Đang mở trang…" />}>
           <Outlet />
         </Suspense>
-        <OBanTin />
       </main>
 
       <ChanTrang cang={cang} />
@@ -254,7 +260,7 @@ export default function BoCucCongKhai() {
   )
 }
 
-/** O dang ky nhan ban tin (thay form Subscribe cua _Layout.cshtml) */
+/** O dang ky nhan ban tin (thay form Subscribe cua _Layout.cshtml) — dong dau cua chan trang */
 function OBanTin() {
   const [email, setEmail] = useState('')
   const { chay, dangChay } = useThaoTac()
@@ -266,35 +272,29 @@ function OBanTin() {
   }
 
   return (
-    <div className="container">
-      <div className="ck-ban-tin ck-hien mt-4">
-        <div className="row align-items-center g-3">
-          <div className="col-lg-6">
-            <h2 className="h5 fw-bold mb-1">
-              <i className="bi bi-envelope-heart me-2" />
-              Nhận bản tin lịch tàu &amp; ưu đãi
-            </h2>
-            <p className="mb-0 small">Lịch tàu tuần, thay đổi biểu phí và ưu đãi dịch vụ — gửi mỗi sáng thứ 2.</p>
-          </div>
-          <div className="col-lg-6">
-            <form className="d-flex gap-2" onSubmit={gui}>
-              <input
-                type="email"
-                className="form-control"
-                placeholder="Email doanh nghiệp của bạn..."
-                value={email}
-                maxLength={100}
-                required
-                onChange={(e) => setEmail(e.target.value)}
-                aria-label="Email nhận bản tin"
-              />
-              <button className="ck-nut-chinh px-4 flex-shrink-0" type="submit" disabled={dangChay}>
-                {dangChay ? 'Đang gửi…' : 'Đăng ký'}
-              </button>
-            </form>
-          </div>
-        </div>
+    <div className="ck-ban-tin">
+      <div>
+        <h2>Lịch tàu tuần, gửi mỗi sáng thứ Hai</h2>
+        <p>Kèm thay đổi biểu phí và ưu đãi dịch vụ, gửi tới email doanh nghiệp của bạn.</p>
       </div>
+      <form onSubmit={gui}>
+        <label className="visually-hidden" htmlFor="ckEmailBanTin">
+          Email nhận bản tin
+        </label>
+        <input
+          id="ckEmailBanTin"
+          type="email"
+          placeholder="Email doanh nghiệp"
+          value={email}
+          maxLength={100}
+          required
+          autoComplete="email"
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <button className="ck-nut-chinh" type="submit" disabled={dangChay}>
+          {dangChay ? 'Đang gửi…' : 'Đăng ký nhận'}
+        </button>
+      </form>
     </div>
   )
 }
@@ -313,9 +313,9 @@ function ChanTrang({ cang }) {
   )
   const dichVu = useMemo(
     () => [
-      { duong: '/services', ten: 'Bốc xếp · lưu bãi · kho CFS' },
+      { duong: '/services', ten: 'Bốc xếp, lưu bãi, kho CFS' },
       { duong: '/cost', ten: 'Ước tính chi phí AI' },
-      { duong: '/taixe', ten: 'Cổng tài xế · check-in' },
+      { duong: '/taixe', ten: 'Cổng tài xế, check-in' },
       { duong: '/cong', ten: 'Tình trạng cổng (trực tiếp)' },
       { duong: '/mobile', ten: 'Ứng dụng di động' },
       { duong: '/tracking', ten: 'Tra cứu container' },
@@ -326,16 +326,18 @@ function ChanTrang({ cang }) {
   return (
     <footer className="ck-chan">
       <div className="container">
-        <div className="row g-4">
+        <OBanTin />
+
+        <div className="row g-4 ck-chan-cot">
           <div className="col-lg-4">
-            <div className="d-flex align-items-center gap-2 mb-3">
-              <LogoSmartPort canh={34} />
-              <span className="fs-5 fw-bold text-white">SmartPort</span>
+            <div className="ck-chan-hieu">
+              <LogoSmartPort canh={36} />
+              <b>SmartPort</b>
             </div>
-            <p className="small">
-              Cảng container quốc tế ứng dụng AI trong quản lý khai thác — kết nối hàng hóa Việt Nam với hơn 50 tuyến dịch vụ toàn cầu.
+            <p className="mb-0">
+              Cảng container quốc tế tại Cát Lái, ứng dụng AI trong khai thác và kết nối hàng hóa Việt Nam với hơn 50 tuyến dịch vụ toàn cầu.
             </p>
-            <div className="d-flex gap-3 fs-4 mb-3">
+            <div className="ck-chan-mxh">
               {cang?.facebookNhom && (
                 <a href={cang.facebookNhom} target="_blank" rel="noopener noreferrer" title="Cộng đồng Logistics & XNK" aria-label="Facebook">
                   <i className="bi bi-facebook" />
@@ -350,7 +352,7 @@ function ChanTrang({ cang }) {
                 <i className="bi bi-envelope" />
               </Link>
             </div>
-            <div className="small d-flex flex-wrap gap-3">
+            <div className="d-flex flex-wrap gap-3 small">
               {cang?.facebookCaNhan && (
                 <a href={cang.facebookCaNhan} target="_blank" rel="noopener noreferrer">
                   <i className="bi bi-facebook me-1" />
@@ -359,17 +361,14 @@ function ChanTrang({ cang }) {
               )}
               {zalo && (
                 <a href={'https://zalo.me/' + zalo} target="_blank" rel="noopener noreferrer">
-                  <span className="fw-bold" style={{ color: '#4da3ff' }}>
-                    Z
-                  </span>{' '}
                   Zalo {zalo}
                 </a>
               )}
             </div>
           </div>
 
-          <div className="col-lg-2 col-6">
-            <h4>Liên kết</h4>
+          <div className="col-6 col-lg-2">
+            <h3>Về cảng</h3>
             <ul>
               {lienKet.map((l) => (
                 <li key={l.duong}>
@@ -379,8 +378,8 @@ function ChanTrang({ cang }) {
             </ul>
           </div>
 
-          <div className="col-lg-3 col-6">
-            <h4>Dịch vụ</h4>
+          <div className="col-6 col-lg-3">
+            <h3>Dịch vụ</h3>
             <ul>
               {dichVu.map((d) => (
                 <li key={d.duong}>
@@ -391,28 +390,28 @@ function ChanTrang({ cang }) {
           </div>
 
           <div className="col-lg-3">
-            <h4>Liên hệ</h4>
+            <h3>Liên hệ</h3>
             <ul>
-              <li className="d-flex gap-2">
+              <li className="d-flex gap-2 align-items-start">
                 <span className="ck-ico-tron">
                   <i className="bi bi-geo-alt" />
                 </span>
                 <span>{cang?.diaChi ?? 'Khu bến cảng Cát Lái, TP. Thủ Đức, TP.HCM'}</span>
               </li>
-              <li className="d-flex gap-2">
+              <li className="d-flex gap-2 align-items-start">
                 <span className="ck-ico-tron">
-                  <i className="bi bi-telephone-fill" />
+                  <i className="bi bi-telephone" />
                 </span>
                 <span>
-                  Hotline:{' '}
-                  <a className="fw-bold text-white" href={'tel:' + (cang?.hotline ?? '')}>
+                  Tổng đài{' '}
+                  <a className="fw-semibold" href={'tel:' + (cang?.hotline ?? '')}>
                     {cang?.hotline}
                   </a>
                   <br />
-                  <small style={{ color: '#7f9cbd' }}>Quản lý: {cang?.nguoiQuanLy}</small>
+                  <small>Quản lý: {cang?.nguoiQuanLy}</small>
                 </span>
               </li>
-              <li className="d-flex gap-2">
+              <li className="d-flex gap-2 align-items-start">
                 <span className="ck-ico-tron">
                   <i className="bi bi-envelope" />
                 </span>
@@ -424,11 +423,11 @@ function ChanTrang({ cang }) {
           </div>
         </div>
 
-        <div className="ck-chan-duoi d-flex flex-wrap justify-content-between gap-2">
+        <div className="ck-chan-duoi">
           <span>© {nam} Cảng Quốc tế SmartPort.</span>
-          <span style={{ opacity: 0.65 }}>Hình ảnh: Unsplash (giấy phép miễn phí)</span>
+          <span>Hình ảnh: Unsplash (giấy phép miễn phí)</span>
           <span>
-            {cang?.trinhDien ? 'Đồ án môn Lập trình Web — Lê Hữu Anh Tài (2424802010066)' : 'SmartPort — Nền tảng AI quản lý cảng & depot · v1.0'}
+            {cang?.trinhDien ? 'Đồ án môn Lập trình Web — Lê Hữu Anh Tài (2424802010066)' : 'SmartPort, nền tảng AI quản lý cảng và depot, phiên bản 1.0'}
           </span>
         </div>
       </div>

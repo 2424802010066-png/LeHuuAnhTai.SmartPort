@@ -47,7 +47,8 @@ function voUngDungNgoaiTuyen() {
       const thuMucRa = tuyChon.dir || WWWROOT_API
       const danhSach = Object.values(bundle)
         .map((f) => f.fileName)
-        .filter((ten) => ten.startsWith('assets/') && !ten.endsWith('.map') && fs.existsSync(path.join(thuMucRa, ten)))
+        // .woff (khong phai .woff2) chi la du phong cho trinh duyet rat cu -> khong tai truoc (phong Barlow sinh 18 tep .woff)
+        .filter((ten) => ten.startsWith('assets/') && !ten.endsWith('.map') && !ten.endsWith('.woff') && fs.existsSync(path.join(thuMucRa, ten)))
         .sort()
       const nguonSw = fs.readFileSync(path.join(thuMucDuAn, 'public', 'sw.js'), 'utf8')
       const html = fs.readFileSync(path.join(thuMucRa, 'index.html'), 'utf8')

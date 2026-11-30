@@ -7,6 +7,7 @@ import { SuKienProvider, useSuKien } from '../realtime/SuKienContext'
 import DangTai from './DangTai'
 import BaoDongToanCuc from './khung/BaoDongToanCuc'
 import ChuongThongBao from './khung/ChuongThongBao'
+import NutCangNho from './khung/NutCangNho'
 import NutGiaoDien from './khung/NutGiaoDien'
 import TimToanCuc from './khung/TimToanCuc'
 import TroLyNoi from './TroLy/TroLyNoi'
@@ -180,6 +181,7 @@ export default function BoCuc() {
             <ThanhTrangThaiMang />
             <DenTrucTiep />
             <ChuongThongBao />
+            <NutCangNho />
             <NutGiaoDien />
             <div className="text-end me-2 lh-sm d-none d-sm-block">
               <div className="fw-semibold small">{taiKhoan.hoTen}</div>

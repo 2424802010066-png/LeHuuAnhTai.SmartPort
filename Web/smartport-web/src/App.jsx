@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes, useLocation, useParams } from 'react-rou
 import BoCuc from './components/BoCuc'
 import BoCucIn from './components/BoCucIn'
 import DangTai from './components/DangTai'
+import VachChuyenTrang from './components/khung/VachChuyenTrang'
 import YeuCauDangNhap from './components/YeuCauDangNhap'
 import { NHAN_VIEN, TUYEN } from './dieuHuong/tuyen'
 import BoCucCongKhai from './khu/cong-khai/BoCucCongKhai'
@@ -56,7 +57,9 @@ const theoBoCuc = (boCuc) => TUYEN.filter((t) => t.boCuc === boCuc)
 export default function App() {
   const quanTri = theoBoCuc('quan-tri')
   return (
-    <Suspense fallback={<DangTai chu="Đang mở màn hình…" />}>
+    <>
+      <VachChuyenTrang />
+      <Suspense fallback={<DangTai chu="Đang mở màn hình…" />}>
       <Routes>
         {/* Trang dung rieng, khong khung (dang nhap, chuyen huong dia chi cu...) */}
         {theoBoCuc('trong').map((t) => (
@@ -93,6 +96,7 @@ export default function App() {
           <Route path="*" element={<KhongTimThayCongKhai />} />
         </Route>
       </Routes>
-    </Suspense>
+      </Suspense>
+    </>
   )
 }

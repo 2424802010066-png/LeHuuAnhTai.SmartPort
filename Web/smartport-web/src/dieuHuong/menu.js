@@ -32,6 +32,7 @@ export const NHOM_MENU = [
     icon: 'bi-truck-front',
     muc: [
       { den: '/admin/taixe/quet', ten: 'Quét CCCD tài xế', icon: 'bi-person-vcard', nhan: 'QR' },
+      { den: '/admin/taixe/camera', ten: 'Lập hồ sơ bằng camera', icon: 'bi-camera-video', nhan: 'AI' },
       { den: '/admin/taixe', ten: 'Hồ sơ tài xế', icon: 'bi-person-badge' },
       { den: '/admin/gate/hosoxe', ten: 'Hồ sơ xe · tài xế', icon: 'bi-truck', nhan: '360°' },
       { den: '/admin/gate', ten: 'Cổng thông minh', icon: 'bi-upc-scan', nhan: 'ALPR' },
@@ -140,6 +141,7 @@ export const NHOM_MENU = [
       { den: '/admin/contacts', ten: 'Hộp thư liên hệ', icon: 'bi-chat-left-text' },
       { den: '/admin/tichhop', ten: 'Tích hợp · API', icon: 'bi-plug', nhan: 'OPEN', vaiTro: ['Admin'] },
       { den: '/admin/accounts', ten: 'Tài khoản', icon: 'bi-people', vaiTro: ['Admin'] },
+      { den: '/admin/khuon-mat', ten: 'Đăng nhập khuôn mặt', icon: 'bi-person-bounding-box', nhan: 'FACE' },
     ],
   },
 ]

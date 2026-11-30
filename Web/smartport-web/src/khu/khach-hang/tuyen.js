@@ -14,6 +14,8 @@ export default [
   { duong: '/account/dang-nhap-ngoai', trang: lazy(() => import('./DangNhapNgoai')), ten: 'Đăng nhập bằng Google', boCuc: 'trong' },
   { duong: '/account/profile', trang: lazy(() => import('./HoSo')), ten: 'Hồ sơ cá nhân', vaiTro: DA_DANG_NHAP },
   { duong: '/account/facesetup', trang: lazy(() => import('./CaiDatKhuonMat')), ten: 'Cài đặt khuôn mặt', vaiTro: DA_DANG_NHAP },
+  // nhan vien / quan tri dang ky khuon mat ngay trong khu dieu hanh (cung man hinh) — dang nhap bang mat nhan dung vai tro tai khoan
+  { duong: '/admin/khuon-mat', trang: lazy(() => import('./CaiDatKhuonMat')), ten: 'Đăng nhập khuôn mặt' },
 
   // Dia chi cu con nam trong link / bookmark
   { duong: '/dang-nhap', chuyenDen: '/account/login', boCuc: 'trong' },

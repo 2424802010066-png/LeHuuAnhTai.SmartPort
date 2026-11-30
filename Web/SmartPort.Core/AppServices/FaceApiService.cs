@@ -41,7 +41,10 @@ namespace SmartPort.Services
         private static double Cfg(string key, double mac)
         {
             double v;
-            return double.TryParse(CauHinh.AppSettings[key], out v) ? v : mac;
+            // InvariantCulture: may Windows tieng Viet (vi-VN) dung dau phay thap phan -> "0.35" bi doc thanh 35
+            // (nguong liveness 35 => moi khuon mat bi coi la gia mao; bien an toan "0.06" => 6, khong ai dang nhap duoc).
+            return double.TryParse(CauHinh.AppSettings[key], System.Globalization.NumberStyles.Float,
+                                   System.Globalization.CultureInfo.InvariantCulture, out v) ? v : mac;
         }
 
         /// <summary>% tin cậy tối thiểu để chấp nhận đăng nhập (mặc định 82)</summary>

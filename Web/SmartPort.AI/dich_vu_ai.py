@@ -48,10 +48,14 @@ import torch  # noqa: E402
 from PIL import Image  # noqa: E402
 
 import cai_tien_bien_so as ctbs  # noqa: E402
+import phan_loai_ky_tu as plkt  # noqa: E402
 import danh_gia_bien_so as dgbs  # noqa: E402
 import doc_ma_container as dmc  # noqa: E402
 import an_toan_cang as atc  # noqa: E402
 import nhan_dien_video as ndv  # noqa: E402
+import camera_truc_tiep as ctt  # noqa: E402
+import doc_giay_to as dgt  # noqa: E402
+import khuon_mat as km  # noqa: E402
 
 # Cau hinh gop YOLO26 + RF-DETR doc ky tu bien so — CHON TREN TAP VAL (cai_tien_bien_so.py, runs/danh_gia/chinh_bien_so_val.json)
 CAU_HINH_BIEN = dict(w_rf=1.5, nguong=0.05, p_min=0.1, lam=1.0, chuan_hoa=False, p_kieu="noisy_or")
@@ -60,6 +64,12 @@ LE_CAT_BIEN = 0.1                    # le cat vung bien truoc khi doc ky tu (dun
 # (chon_nguong_tin_cay_bien_so.py -> runs/danh_gia/nguong_tin_cay_bien_so.json): TEST dung 91,2 -> 91,1%,
 # doc sai ma van cho qua 8,8 -> 7,3%, tu choi 1,6%. Chan kieu "ep ra bien hop le" tu anh qua nho / bien la (quan doi, nuoc ngoai).
 NGUONG_TIN_CAY_BIEN = 0.638
+# 22/11/2026 — CHUNG CU THU 3: bo phan loai ky tu (phan_loai_ky_tu.py) nhin rieng tung o ky tu, gop vao quy hoach dong.
+# Co du mo hinh runs/phan_loai_kytu/tot_nhat.pt + tep chot cau_hinh_bien_so.json (python phan_loai_ky_tu.py test)
+# -> nap_mo_hinh() cap nhat CAU_HINH_BIEN + NGUONG_TIN_CAY_BIEN theo tep chot. Thieu 1 trong 2 -> chay bo doc 2 mo hinh nhu tren.
+# 23/11/2026 — ra nhan bo du lieu (ra_nhan_bien_so.py) + bo phan loai hoc lai tren nhan sach + giai ma v2 (san mau hiem,
+# chia dong theo ky tu chac, dinh dang bien vuong o to). TEST khung camera, nhan da ra: dung 94,8 -> 98,3%; voi nguong tu
+# choi: doc sai ma van cho qua 3,7 -> 1,1%, tu choi 1,6 -> 1,5%. Tren nhan goc (con nguyen nhan sai): 91,2 -> 94,6%.
 
 CONG = int(os.environ.get("AI_CONG", "8100"))
 KHOA_JWT = os.environ.get("Jwt__Key", "")
@@ -90,6 +100,11 @@ GIOI_HAN_PHIEN_NGUOI = 16            # moi tai khoan toi da 16 phien: 1 tai khoa
 PHIEN_HET_HAN = 120                  # giay khong co khung -> bo phien (cau hinh van giu o CAU_HINH_PHIEN)
 PHIEN_DANG_CHAY = 10                 # giay: phien co khung trong 10 s gan nhat / dang xu ly KHONG bao gio bi day ra
 # cau hinh HIEU LUC cuoi cua phien da bo (het han / bi day ra): (ma phien, nguoi) -> {ch, luc}. Khung sau cung ma phien
+# CAMERA TRUC TIEP doc bien so / ma container (camera_truc_tiep.py): ma phien -> {phien, luc, khoa, nguoi, dang}
+PHIEN_CAMERA = {}
+KHOA_CAMERA = threading.Lock()       # giu ngan (chi thao tac dict), giong KHOA_PHIEN
+GIOI_HAN_CAMERA, GIOI_HAN_CAMERA_NGUOI = 32, 16
+CAMERA_HET_HAN = 120                 # giay khong co khung -> bo phien
 # -> tao lai phien VOI cau hinh nay (khong mat vung cam / hieu chinh / nguong). Giu 30 phut, <= 256 muc, <= 32 / tai khoan.
 CAU_HINH_PHIEN = {}
 GIU_CAU_HINH, GIOI_HAN_CAU_HINH, GIOI_HAN_CAU_HINH_NGUOI = 1800, 256, 32
@@ -131,6 +146,8 @@ def nap_mo_hinh():
     thu("vung_cont", lambda: dgbs.PhatHien("yolo_cont", imgsz=1024, nguong=0.1))   # 0.1: chon tren tap VAL
     thu("crnn", dmc.tai_mo_hinh)
     thu("ky_tu_rfdetr", lambda: dgbs.PhatHien("rfdetr_kytu", imgsz=320, nguong=0.05))
+    if "ky_tu_rfdetr" in MO_HINH and os.path.exists(plkt.TEP_MO_HINH) and os.path.exists(plkt.TEP_CAU_HINH):
+        thu("phan_loai_kt", _nap_phan_loai_ky_tu)
     # CANH BAO NGUY HIEM: YOLO26s COCO goc (nguoi + xe) va YOLO26s tinh chinh do bao ho (Construction-PPE)
     # nguong THAP hon track_activation_threshold cua ByteTrack (0,3): buoc ghep lan 2 cua ByteTrack chi dung hop diem
     # 0,1-0,3 (nguoi bi xe che) — loc 0,3 ngay o YOLO thi buoc nay khong bao gio chay, vet doi ma khi bi che. May canh bao
@@ -148,6 +165,17 @@ def nap_mo_hinh():
 
 
 TF32_RFDETR = [(False, "highest")]
+
+
+def _nap_phan_loai_ky_tu():
+    """Bo phan loai ky tu + cau hinh / nguong tu choi da chot tren VAL (xem dau tep). Loi giua chung -> giu cau hinh cu."""
+    global NGUONG_TIN_CAY_BIEN
+    chot = json.load(open(plkt.TEP_CAU_HINH, encoding="utf-8"))
+    m = plkt.tai_mo_hinh()
+    plkt.phan_bo(np.zeros((48, 160, 3), dtype=np.uint8), [(10, 8, 30, 40)], m)      # chay nong
+    CAU_HINH_BIEN.update(chot["cau_hinh"])
+    NGUONG_TIN_CAY_BIEN = float(chot["nguong_tin_cay"])
+    return m
 
 
 class PhatHienYolo:
@@ -200,6 +228,18 @@ def chi_so():
             b = json.load(open(p, encoding="utf-8"))["bang"]
             b = b.get("sau_sua_dinh_dang", b)
             ra[ten] = b.get("TAT CA", {}).get("ti_le_dung")
+    if "phan_loai_kt" in MO_HINH:            # dang chay bo doc 3 chung cu -> hien so do TEST cua chinh bo do
+        for ten, che_do in (("bienSoDauCuoi", "e2e"), ("bienSoAnhCat", "cat")):
+            p = os.path.join(plkt.RA, "bien_so_3_chung_cu_%s_test.json" % che_do)
+            if os.path.exists(p):
+                kq = json.load(open(p, encoding="utf-8"))
+                ra[ten] = kq["bang"].get("TAT CA", {}).get("ti_le_dung")
+                if "bang_nhan_da_ra" in kq:
+                    # so chinh = tren NHAN DA RA (ra_nhan_bien_so.py: bo du lieu goc co ~4% nhan sai ro rang);
+                    # van gui kem so tren nhan goc de giao dien hien ca hai
+                    ra[ten + "NhanGoc"] = ra[ten]
+                    ra[ten] = kq["bang_nhan_da_ra"].get("TAT CA", {}).get("ti_le_dung")
+                    ra["bienSoDaRaNhan"] = True
     p = os.path.join(GOC, "runs", "doc_ma_container", "ket_qua_test_khung_that.json")
     if os.path.exists(p):
         ra["containerVungMa"] = round(100 * json.load(open(p, encoding="utf-8"))["tom_tat"]["dung_rang_buoc"], 1)
@@ -381,8 +421,14 @@ def nhan_bien_so(img):
     tin_cay = conf
     if "ky_tu_rfdetr" in MO_HINH:
         # GOP 2 mo hinh + quy hoach dong theo mau bien so VN (bo khung thua, sua nham chu/so theo vi tri)
-        bien, _, tin_cay = ctbs.giai_ma_tin_cay([k_yolo, MO_HINH["ky_tu_rfdetr"](vung)], CAU_HINH_BIEN)
-        cach = "YOLO26 + RF-DETR gộp, giải mã theo mẫu biển VN"
+        dets = [k_yolo, MO_HINH["ky_tu_rfdetr"](vung)]
+        if "phan_loai_kt" in MO_HINH:
+            # + bo phan loai nhin rieng tung o ky tu (chung cu thu 3) truoc khi khop mau bien VN
+            bien, _, tin_cay = plkt.giai_ma(dets, CAU_HINH_BIEN, anh=vung)
+            cach = "YOLO26 + RF-DETR + bộ phân loại ký tự (3 chứng cứ), giải mã theo mẫu biển VN"
+        else:
+            bien, _, tin_cay = ctbs.giai_ma_tin_cay(dets, CAU_HINH_BIEN)
+            cach = "YOLO26 + RF-DETR gộp, giải mã theo mẫu biển VN"
     else:
         bien = dgbs.sua_dinh_dang_vn(raw)
         cach = "YOLO26"
@@ -402,7 +448,9 @@ def nhan_bien_so(img):
 _dem_anh = [0]
 
 
-def nhan_container(img):
+def nhan_container(img, du_phong_ca_anh=True):
+    """du_phong_ca_anh=False (camera truc tiep): khong thay vung ma thi tra ngay — khung camera thuong khong co container,
+    doc ca khung bang CRNN chi ton ~0,3 s moi khung ma khong ra gi."""
     if "crnn" not in MO_HINH:
         raise RuntimeError("Chưa có mô hình CRNN đọc mã container.")
     t0 = time.perf_counter()
@@ -419,7 +467,7 @@ def nhan_container(img):
         lop_co = {v["lop"] for v in vung}
         du_ma = "ma_ngang" in lop_co or "ma_doc" in lop_co or {"so_huu", "seri"} <= lop_co
         w, h = img.size
-        if not du_ma and (w >= 2.2 * h or h >= 2.2 * w or not vung):
+        if du_phong_ca_anh and not du_ma and (w >= 2.2 * h or h >= 2.2 * w or not vung):
             # anh DA CAT SAN vung ma (dai -> ma ngang, cao -> ma doc): doc ca anh; rang buoc ISO 6346 + bo phieu chon ket qua
             vung.append(dict(anh=khoa, lop="ma_ngang" if w >= h else "ma_doc", hop=[0, 0, w, h]))
         if not vung:
@@ -695,6 +743,152 @@ def khung_an_toan(yc, nguoi):
     return kq
 
 
+# ------------------------------------------------------------------ to phieu thong tin tai xe (doc_giay_to.py)
+def _duong_vlm():
+    """thu muc mo hinh doc giay to trong bo nho dem Hugging Face cua may (khong co -> None: tinh nang tu tat)"""
+    try:
+        from huggingface_hub import snapshot_download
+        return snapshot_download(dgt.MO_HINH_VLM, local_files_only=True)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+BO_DOC_GIAY = dgt.BoDocVlm(_duong_vlm() or dgt.MO_HINH_VLM)
+
+
+def _nap_khuon_mat_nen():
+    """bo khuon mat dang nhap (SCRFD + ArcFace + MiniFASNet, CPU ~1 s) — thay dich vu FaceAuth cong 8000"""
+    try:
+        km.BO.nap()
+        MO_HINH["khuon_mat"] = km.BO
+    except Exception as e:  # noqa: BLE001
+        km.BO.loi = str(e)[:200]
+        print("  CHUA nap duoc khuon_mat:", km.BO.loi, flush=True)
+
+
+def _nap_vlm_nen():
+    """nap Qwen3-VL o nen (~15 s, ~4,3 GB VRAM) de lan quet giay dau tien khong phai cho"""
+    if _duong_vlm() is None:
+        print("  CHUA co mo hinh doc giay to %s trong bo nho dem -> /giay-to/doc tra 503" % dgt.MO_HINH_VLM, flush=True)
+        return
+    try:
+        BO_DOC_GIAY.nap()
+        MO_HINH["doc_giay_to"] = BO_DOC_GIAY
+    except Exception as e:  # noqa: BLE001
+        BO_DOC_GIAY.loi = str(e)[:200]
+        print("  CHUA nap duoc doc_giay_to:", BO_DOC_GIAY.loi, flush=True)
+
+
+def _anh_data_url(arr, canh_dai=dgt.CANH_PHANG, chat_luong=85):
+    im = Image.fromarray(arr)
+    ti = min(1.0, canh_dai / max(im.size))
+    if ti < 1:
+        im = im.resize((round(im.width * ti), round(im.height * ti)), Image.LANCZOS)
+    buf = io.BytesIO()
+    im.save(buf, "JPEG", quality=chat_luong)
+    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+def khung_giay_to(yc):
+    """1 khung camera -> co to giay khong, 4 goc, do net (CPU ~6 ms, khong dung GPU)"""
+    t0 = time.perf_counter()
+    img = np.asarray(doc_anh(yc.get("anh"), GIOI_HAN_ANH_KHUNG))
+    kq = dgt.tim_giay(img)
+    kq["ms"] = round((time.perf_counter() - t0) * 1000, 1)
+    return kq
+
+
+def doc_giay_to(yc):
+    """anh do phan giai cao (khung camera luc chup) -> lam phang to giay + Qwen3-VL doc cac truong + kiem dinh dang"""
+    if "doc_giay_to" not in MO_HINH:
+        if BO_DOC_GIAY.loi:
+            raise RuntimeError("Không nạp được mô hình đọc giấy tờ: " + BO_DOC_GIAY.loi)
+        if _duong_vlm() is None:
+            raise RuntimeError("Máy chủ chưa có mô hình đọc giấy tờ (Qwen3-VL) — xem hướng dẫn cài đặt dịch vụ AI.")
+        raise QuaTai("Mô hình đọc giấy tờ đang nạp (khoảng 15 giây sau khi khởi động dịch vụ) — thử lại sau ít giây.")
+    t0 = time.perf_counter()
+    img = np.asarray(doc_anh(yc.get("anh"), GIOI_HAN_ANH_KHUNG))
+    goc = yc.get("goc")
+    if not (isinstance(goc, list) and len(goc) == 4 and all(isinstance(g, list) and len(g) == 2 for g in goc)):
+        tim = dgt.tim_giay(img)
+        goc = tim["goc"] if tim["co"] else None
+    phang = dgt.lam_phang(img, goc) if goc else img
+    chu, ms_doc = BO_DOC_GIAY.doc(Image.fromarray(phang))
+    truong, canh_bao = dgt.chuan_hoa(dgt._json_trong(chu))
+    if not goc:
+        canh_bao.insert(0, "Không thấy rõ mép tờ giấy — đã đọc cả khung hình.")
+    if not any(truong.values()):
+        canh_bao.insert(0, "Không đọc được thông tin nào — đưa tờ giấy lại gần, đủ sáng, giữ yên rồi chụp lại.")
+    return dict(truong=truong, canhBao=canh_bao, vanBanTho=chu[:4000], goc=goc, anhPhang=_anh_data_url(phang),
+                moHinh=dgt.MO_HINH_VLM.split("/")[-1], msDoc=round(ms_doc), ms=round((time.perf_counter() - t0) * 1000))
+
+
+def khung_camera(yc, nguoi):
+    """1 khung camera truc tiep -> ket qua doc khung + cac doi tuong dang theo doi / da chot cua phien camera."""
+    ma = str(yc.get("phien") or "")[:64]
+    if len(ma) < 8:
+        raise ValueError("Thiếu mã phiên (phien) — mỗi camera một mã.")
+    loai = yc.get("loai") or "ca-hai"
+    if loai not in ("ca-hai", "bien-so", "container"):
+        raise ValueError("loai phải là ca-hai, bien-so hoặc container.")
+    try:
+        t = float(yc.get("t")) if yc.get("t") is not None else None
+    except (TypeError, ValueError):
+        raise ValueError("t (giây) phải là số.") from None
+    if t is not None and not math.isfinite(t):
+        raise ValueError("t (giây) phải là số hữu hạn.")
+    can_bien = loai in ("ca-hai", "bien-so")
+    can_cont = loai in ("ca-hai", "container")
+    if (can_bien and "ky_tu" not in MO_HINH) or (can_cont and "crnn" not in MO_HINH):
+        raise RuntimeError("Chưa nạp đủ mô hình nhận diện cho chế độ này.")
+    img = doc_anh(yc.get("anh"), GIOI_HAN_ANH_KHUNG)
+    now = time.time()
+    with KHOA_CAMERA:
+        for k in [k for k, v in PHIEN_CAMERA.items() if now - v["luc"] > CAMERA_HET_HAN and not v["dang"]]:
+            PHIEN_CAMERA.pop(k)
+        p = PHIEN_CAMERA.get(ma)
+        if p is not None and p["nguoi"] != nguoi:
+            raise ValueError("Mã phiên đang được tài khoản khác dùng.")
+        if p is None:
+            cua_nguoi = [k for k, v in PHIEN_CAMERA.items() if v["nguoi"] == nguoi]
+            if len(cua_nguoi) >= GIOI_HAN_CAMERA_NGUOI or len(PHIEN_CAMERA) >= GIOI_HAN_CAMERA:
+                ranh = [k for k in (cua_nguoi if len(cua_nguoi) >= GIOI_HAN_CAMERA_NGUOI else list(PHIEN_CAMERA))
+                        if not PHIEN_CAMERA[k]["dang"] and now - PHIEN_CAMERA[k]["luc"] >= 10]
+                if not ranh:
+                    raise QuaTai("Đang có quá nhiều camera nhận diện cùng lúc — dừng bớt rồi thử lại.")
+                PHIEN_CAMERA.pop(min(ranh, key=lambda k: PHIEN_CAMERA[k]["luc"]))
+            p = PHIEN_CAMERA[ma] = dict(phien=ctt.PhienCamera(), luc=now, khoa=threading.Lock(), nguoi=nguoi, dang=0,
+                                        t0=now)
+        p["luc"] = now
+        p["dang"] += 1
+    try:
+        with p["khoa"]:                      # cung 1 camera: cac khung lan luot (bo gom co trang thai)
+            if t is None:
+                t = time.time() - p["t0"]
+            t0 = time.perf_counter()
+            kb = kc = None
+            with KHOA_GPU:
+                if can_bien:
+                    with che_do_tf32(True):
+                        kb = nhan_bien_so(img)
+            ms_bien = (time.perf_counter() - t0) * 1000
+            if can_cont:
+                with KHOA_GPU:               # nha khoa giua 2 bo doc: yeu cau anh khac chen vao duoc
+                    with che_do_tf32(False):
+                        kc = nhan_container(img, du_phong_ca_anh=False)
+            ms = (time.perf_counter() - t0) * 1000
+            khung, vua_chot = p["phien"].them_khung(t, kb, kc, ndv.NGUONG_CHAC_CONT)
+            doi_tuong = p["phien"].doi_tuong(t)
+            so_khung = p["phien"].so_khung
+    finally:
+        with KHOA_CAMERA:
+            p["dang"] -= 1
+            p["luc"] = time.time()
+    return dict(t=round(t, 3), rong=img.width, cao=img.height, ms=round(ms), msBien=round(ms_bien) if can_bien else None,
+                msCont=round(ms - ms_bien) if can_cont else None, khung=khung, vuaChot=vua_chot, doiTuong=doi_tuong,
+                soKhung=so_khung, nguongTinCayBien=NGUONG_TIN_CAY_BIEN)
+
+
 def don_viec_cu():
     """bo viec da xong > 30 phut (giu RAM gon)"""
     with KHOA_VIEC:
@@ -738,6 +932,31 @@ class XuLy(BaseHTTPRequestHandler):
         if dai > GIOI_HAN_THAN:
             raise QuaLon()
         return self.rfile.read(dai) if dai else b""
+
+    def _trich_khuon_mat(self):
+        """Hop dong y het dich vu FaceAuth cu (POST /api/extract): {image, tta, dang_ky} -> vector + liveness + chat luong.
+        Chi dich vu Dinh danh (C#) goi, xac thuc bang X-Api-Key; may chu AI chi nghe 127.0.0.1 va gateway KHONG dinh
+        tuyen /khuon-mat -> ben ngoai khong goi thang duoc."""
+        if not hmac.compare_digest((self.headers.get("X-Api-Key") or "").encode(), km.API_KEY.encode()):
+            self._bo_than()
+            return self._tra(401, dict(detail="Sai API key"))
+        if "khuon_mat" not in MO_HINH:
+            self._bo_than()
+            return self._tra(503, dict(detail=km.BO.loi or "Bộ khuôn mặt đang nạp."))
+        try:
+            yc = json.loads(self._doc_than() or b"{}")
+            if not isinstance(yc, dict):
+                raise ValueError("Thân yêu cầu phải là đối tượng JSON.")
+            return self._tra(200, km.trich(yc))
+        except QuaLon:
+            self.close_connection = True
+            return self._tra(413, dict(detail="Ảnh quá lớn."))
+        except ValueError as e:
+            return self._tra(400, dict(detail=str(e)))
+        except Exception as e:  # noqa: BLE001
+            traceback.print_exc()
+            sys.stdout.flush()
+            return self._tra(500, dict(detail="Lỗi xử lý khuôn mặt: %s" % type(e).__name__))
 
     def _bo_than(self):
         """Tra loi SOM (401/400/429) khi chua doc than: than nho (<= 1 MB) thi doc bo; than lon / chunked thi dong ket noi.
@@ -828,6 +1047,11 @@ class XuLy(BaseHTTPRequestHandler):
 
     def do_GET(self):
         phan, q = urlsplit(self.path).path, parse_qs(urlsplit(self.path).query)
+        if phan.rstrip("/") == "/khuon-mat/api/health":
+            # FaceApiService / TrangThaiDichVuKhuonMat (C#) hoi truoc khi mo khung quet mat: 200 = san sang
+            if "khuon_mat" not in MO_HINH:
+                return self._tra(503, dict(ok=False, thongBao=km.BO.loi or "Bộ khuôn mặt đang nạp."))
+            return self._tra(200, km.suc_khoe())
         if phan.startswith("/api/ai-thi-giac/video/"):
             ok, ly_do = kiem_jwt(self.headers.get("Authorization"))
             if not ok:
@@ -856,7 +1080,12 @@ class XuLy(BaseHTTPRequestHandler):
                                        moTa={"bien": "YOLO26s tìm biển số", "ky_tu": "YOLO26s nhận diện từng ký tự (36 lớp)",
                                              "ky_tu_rfdetr": "RF-DETR nhận diện từng ký tự — gộp với YOLO26, giải mã theo mẫu biển VN",
                                              "vung_cont": "YOLO26s tìm vùng mã container (5 lớp)",
-                                             "crnn": "CRNN + giải mã ràng buộc ISO 6346 + gộp chứng cứ nhiều vùng"},
+                                             "crnn": "CRNN + giải mã ràng buộc ISO 6346 + gộp chứng cứ nhiều vùng",
+                                             "phan_loai_kt": "CNN phân loại từng ô ký tự biển số (học trên nhãn đã rà) — chứng cứ thứ 3",
+                                             "doc_giay_to": "Qwen3-VL-2B đọc tờ phiếu thông tin tài xế (tiếng Việt) sau khi OpenCV tìm và làm phẳng tờ giấy",
+                                             "khuon_mat": "Đăng nhập khuôn mặt: SCRFD-10GF + ArcFace R50 (buffalo_l) + MiniFASNet chống giả mạo",
+                                             "vat_the": "YOLO26s (COCO) tìm người và xe cho cảnh báo nguy hiểm",
+                                             "bao_ho": "YOLO26s tinh chỉnh nhận diện đồ bảo hộ (mũ, áo phản quang)"},
                                        video=dict(dinhDang="mp4 (H.264/H.265), mov, avi, mkv, webm", toiDaMB=GIOI_HAN_VIDEO >> 20,
                                                   toiDaGiay=ndv.THOI_LUONG_TOI_DA, cachLam="OpenCV + FFmpeg lấy mẫu khung → đọc từng khung "
                                                   "→ gom theo đối tượng + bỏ phiếu theo thời gian"),
@@ -869,6 +1098,13 @@ class XuLy(BaseHTTPRequestHandler):
         if not ok:
             return self._tra(401, dict(thongBao=ly_do))
         phan = urlsplit(self.path).path
+        if phan.startswith("/api/ai-thi-giac/camera/"):
+            ma = unquote(phan[len("/api/ai-thi-giac/camera/"):]).strip("/")[:64]
+            with KHOA_CAMERA:
+                p = PHIEN_CAMERA.get(ma)
+                if p is not None and p["nguoi"] == ly_do and not p["dang"]:
+                    PHIEN_CAMERA.pop(ma)
+            return self._tra(200, dict(thongBao="Đã xóa kết quả của phiên camera.", phien=ma))
         viec = self._tim_viec(phan, ly_do) if phan.startswith("/api/ai-thi-giac/video/") else None
         if viec is None:
             return self._tra(404, dict(thongBao="Không thấy việc xử lý video này."))
@@ -876,6 +1112,8 @@ class XuLy(BaseHTTPRequestHandler):
         return self._tra(200, dict(thongBao="Đã dừng nhận diện video.", maViec=viec["ma"]))
 
     def do_POST(self):
+        if urlsplit(self.path).path.rstrip("/") == "/khuon-mat/api/extract":
+            return self._trich_khuon_mat()
         ok, ly_do = kiem_jwt(self.headers.get("Authorization"))
         if not ok:
             self._bo_than()                                     # than nho: doc bo; than video lon: dong ket noi
@@ -885,7 +1123,9 @@ class XuLy(BaseHTTPRequestHandler):
             if phan.path.rstrip("/") == "/api/ai-thi-giac/video":
                 return self._tai_video_len(ly_do, parse_qs(phan.query))
             la_bien = phan.path.startswith("/api/ai-thi-giac/bien-so")
-            if not (la_bien or phan.path.startswith("/api/ai-thi-giac/container")
+            la_camera = phan.path.rstrip("/") == "/api/ai-thi-giac/camera/khung"
+            la_giay = phan.path.rstrip("/") in ("/api/ai-thi-giac/giay-to/khung", "/api/ai-thi-giac/giay-to/doc")
+            if not (la_bien or la_camera or la_giay or phan.path.startswith("/api/ai-thi-giac/container")
                     or phan.path.rstrip("/") == "/api/ai-thi-giac/an-toan/khung"):
                 self._bo_than()
                 return self._tra(404, dict(thongBao="Không có đường dẫn này."))
@@ -894,6 +1134,12 @@ class XuLy(BaseHTTPRequestHandler):
                 raise ValueError("Thân yêu cầu phải là đối tượng JSON.")
             if phan.path.rstrip("/") == "/api/ai-thi-giac/an-toan/khung":
                 return self._tra(200, khung_an_toan(yc, ly_do))
+            if la_camera:
+                return self._tra(200, khung_camera(yc, ly_do))
+            if phan.path.rstrip("/") == "/api/ai-thi-giac/giay-to/khung":
+                return self._tra(200, khung_giay_to(yc))
+            if phan.path.rstrip("/") == "/api/ai-thi-giac/giay-to/doc":
+                return self._tra(200, doc_giay_to(yc))
             if not CHO_ANH_TINH.acquire(timeout=20):
                 raise QuaTai("Máy chủ AI đang bận xử lý ảnh khác — thử lại sau ít giây.")
             try:
@@ -925,7 +1171,15 @@ class XuLy(BaseHTTPRequestHandler):
             return self._tra(500, dict(thongBao="Lỗi máy chủ AI: %s" % type(e).__name__))
 
 
-class MayChuIPv6(ThreadingHTTPServer):
+class MayChu(ThreadingHTTPServer):
+    # HANG DOI KET NOI: socketserver mac dinh chi 5. Camera truc tiep gui lien tuc tu nhieu trinh duyet; luc GPU dang chay,
+    # luong chinh nhan ket noi cham -> hang 5 day, Windows NGAT ket noi moi (WinError 10053) -> gateway tra 502 (do 23/11/2026
+    # khi 3 luong camera + 1 trinh duyet cung gui). 128: ket noi cho ngan, khong rot.
+    request_queue_size = 128
+    daemon_threads = True
+
+
+class MayChuIPv6(MayChu):
     address_family = socket.AF_INET6
 
 
@@ -958,7 +1212,9 @@ if __name__ == "__main__":
     print("Dich vu AI thi giac — nap mo hinh...", flush=True)
     chay_het_toc_do()
     nap_mo_hinh()
-    may = ThreadingHTTPServer(("127.0.0.1", CONG), XuLy)
+    threading.Thread(target=_nap_khuon_mat_nen, daemon=True, name="nap-khuon-mat").start()
+    threading.Thread(target=_nap_vlm_nen, daemon=True, name="nap-doc-giay-to").start()   # ~15 s, khong chan khoi dong
+    may = MayChu(("127.0.0.1", CONG), XuLy)
     # Nghe them ::1: tren Windows "localhost" phan giai ra ::1 truoc — chi nghe IPv4 thi moi yeu cau goi "localhost"
     # mat ~2 giay cho bi tu choi roi moi thu 127.0.0.1. Chi loopback, khong mo ra mang LAN.
     try:

@@ -106,12 +106,17 @@ def gom_vi_tri(dets, trong_so, iou_gom=0.5, p_min=0.08, chuan_hoa=False, p_kieu=
     return ra
 
 
-def chia_dong(vt):
-    """tach 1/2 dong theo khoang trong lon nhat giua tam y (giong ghep_ky_tu), sap trai -> phai"""
+def chia_dong(vt, p_chac=None):
+    """tach 1/2 dong theo khoang trong lon nhat giua tam y (giong ghep_ky_tu), sap trai -> phai.
+    p_chac (tuy chon): chi lay cac vi tri CHAC (p_co >= p_chac) lam moc tim khoang trong — khung mo nam lung chung giua
+    2 dong (dau gach, oc vit, khung trum ca 2 dong) khong con lam mat khoang trong (bien 2 dong bi doc tron thanh 1 dong)."""
     if not vt:
         return []
-    cy = np.array([v["cy"] for v in vt])
-    h = float(np.median([v["h"] for v in vt]))
+    moc = [v for v in vt if v["p_co"] >= p_chac] if p_chac else vt
+    if len(moc) < 2:
+        moc = vt
+    cy = np.array([v["cy"] for v in moc])
+    h = float(np.median([v["h"] for v in moc]))
     ys = np.sort(cy)
     if len(ys) > 1 and np.diff(ys).max() > 0.5 * h:
         cat = ys[np.diff(ys).argmax()] + np.diff(ys).max() / 2
@@ -156,34 +161,81 @@ def giai_ma(dets, ch):
     return chuoi, diem
 
 
-def giai_ma_tin_cay(dets, ch):
-    """nhu giai_ma, tra them DO TIN CAY = trung binh nhan (p_co x q(ky tu)) cua cac ky tu duoc giu:
-    ~0.9 khi moi ky tu ro, ~0.1 khi phai 'ghep' tu khung mo (anh qua nho, bien la ngoai mau VN) -> de TU CHOI"""
+def vi_tri(dets, ch):
+    """Buoc 1: loc khung 2 mo hinh theo nguong roi gom thanh cac VI TRI ky tu (hop, p_co, q)."""
     w = [1.0, ch["w_rf"]]
     # lop >= 36: o "nen" phu cua RF-DETR (num_classes + 1) lot ra o nguong thap -> bo
     dets2 = [d[(d[:, 4] >= ch["nguong"]) & (d[:, 5] < len(KT))] if len(d) else d for d in dets]
     if ch["w_rf"] <= 0:
         dets2[1] = np.zeros((0, 6))
-    vt = gom_vi_tri(dets2, w, p_min=ch["p_min"], chuan_hoa=ch.get("chuan_hoa", False), p_kieu=ch.get("p_kieu", "tb"))
-    dong = chia_dong(vt)
+    return gom_vi_tri(dets2, w, p_min=ch["p_min"], chuan_hoa=ch.get("chuan_hoa", False), p_kieu=ch.get("p_kieu", "tb"))
+
+
+def giai_ma_tin_cay(dets, ch):
+    """nhu giai_ma, tra them DO TIN CAY = trung binh nhan (p_co x q(ky tu)) cua cac ky tu duoc giu:
+    ~0.9 khi moi ky tu ro, ~0.1 khi phai 'ghep' tu khung mo (anh qua nho, bien la ngoai mau VN) -> de TU CHOI"""
+    return giai_ma_vt(vi_tri(dets, ch), ch)
+
+
+# Dinh dang bien so dan su VN hop le. Bo du lieu huan luyen chi gom bien DAI o to va bien XE MAY nen bang mau hoc tu nhan
+# TRAIN thieu han bien VUONG cua o to / xe tai / dau keo / ro-mooc (dong tren "51C" chi 3 ky tu, dong duoi 4-5 so) — loai
+# bien gap nhieu nhat o cong cang — va gan nhu khong co bien seri 2 chu cai (LD = lien doanh...). "tren|duoi" = bien 2 dong.
+MAU_HOP_LE = {"1": ("DDLDDDD", "DDLDDDDD", "DDLLDDDD", "DDLLDDDDD"),
+              "2": ("DDLD|DDDD", "DDLD|DDDDD", "DDLL|DDDD", "DDLL|DDDDD", "DDL|DDDD", "DDL|DDDDD")}
+_BANG_MAU = {}
+
+
+def bang_mau(so_dong, ch):
+    """Bang mau cho bien `so_dong` dong: list (cac mau theo tung dong, lam x log xac suat).
+    Xac suat = tan suat trong nhan TRAIN, co SAN de mau hop le nhung hiem / khong co trong TRAIN khong bi phat qua nang:
+      ch["san_mau"]: san cho dinh dang ma bo du lieu co (bien dai, bien xe may, ke ca seri 2 chu cai). Khong co san thi
+                     5/5 bien "LD" cua chinh tap TRAIN bi cat mat 1 chu (muc phat mau hiem ~3,7 lon hon cai gia cua viec
+                     bo 1 ky tu ro ~3,2).
+      ch["mau_hop_le"] + ch["san_la"]: them du cac dinh dang hop le, va hieu bien 2 dong co dong tren 3 ky tu la bien
+                     vuong o to (san rieng, nho hon: bien xe may ma ky tu thu 4 dong tren bi mo khong bi doc thanh bien
+                     vuong). Khong bat -> bang mau y nhu truoc (cat cung 4 ky tu dau cho dong tren)."""
+    hop_le = bool(ch.get("mau_hop_le"))
+    san, san_la = ch.get("san_mau", 0.0), ch.get("san_la", 0.0)
+    khoa = (so_dong, ch["lam"], san, hop_le, san_la)
+    if khoa in _BANG_MAU:
+        return _BANG_MAU[khoa]
+    tk = mau_bien().get(so_dong) or {}
+    tong = sum(tk.values()) or 1
+    dem = {}
+    for m, n in tk.items():
+        if so_dong == "2":
+            k = 3 if hop_le and len(m) <= 7 else 4
+            m = m[:k] + "|" + m[k:]
+        dem[m] = dem.get(m, 0) + n
+    if hop_le:
+        for m in MAU_HOP_LE[so_dong]:
+            dem.setdefault(m, 0)
+    ra = []
+    for m, n in dem.items():
+        p = max(n / tong, san_la if hop_le and m.startswith("DDL|") else san)
+        if p > 0:
+            ra.append((m.split("|"), ch["lam"] * math.log(p)))
+    _BANG_MAU[khoa] = ra
+    return ra
+
+
+def giai_ma_vt(vt, ch):
+    """Buoc 2: quy hoach dong khop cac vi tri ky tu voi mau bien VN. Tach rieng (22/11/2026) de chen chung cu cua bo
+    phan loai ky tu (phan_loai_ky_tu.gop_phan_loai) vao giua buoc 1 va buoc 2.
+    Tuy chon trong ch (23/11/2026; khong co -> chay y nhu truoc): san_mau, mau_hop_le, san_la (xem bang_mau);
+    p_chac_dong (xem chia_dong)."""
+    dong = chia_dong(vt, ch.get("p_chac_dong"))
     if not dong:
         return "", -1e18, 0.0
-    mau = mau_bien()
-    so_dong = "2" if len(dong) == 2 else "1"
-    tk = mau.get(so_dong) or {}
-    tong = sum(tk.values()) or 1
-    tot = (-1e18, "", 0.0)
-    for m, n in tk.items():
-        prior = ch["lam"] * math.log(n / tong)
-        if so_dong == "2":
-            s1, c1, g1 = _dp(dong[0], m[:4])
-            s2, c2, g2 = _dp(dong[1], m[4:])
-            s, c, g = s1 + s2, (c1 or "") + (c2 or ""), g1 + g2
-        else:
-            s, c, g = _dp(dong[0], m)
-        if s + prior > tot[0] and len(c) == len(m):
-            tot = (s + prior, c, g)
-    if tot[1] == "":                                            # khong khop mau nao -> doc thuong (argmax)
+    tot = None
+    for cac, prior in bang_mau("2" if len(dong) == 2 else "1", ch):
+        s, c, g = prior, "", 0.0
+        for d, m in zip(dong, cac):
+            s1, c1, g1 = _dp(d, m)
+            s, c, g = s + s1, c + (c1 or ""), g + g1
+        if len(c) == sum(len(m) for m in cac) and (tot is None or s > tot[0]):
+            tot = (s, c, g)
+    if tot is None:                                             # khong khop mau nao -> doc thuong (argmax)
         giu = [v for d in dong for v in d if v["p_co"] >= 0.5]
         tc = math.exp(float(np.mean([math.log(v["p_co"] * float(v["q"].max())) for v in giu]))) if giu else 0.0
         return "".join(KT[int(np.argmax(v["q"]))] for v in giu), -1e18, tc

@@ -1,18 +1,16 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { duongDanAnh } from '../../api/client'
 import { useApi } from '../../api/useApi'
 import BaoLoi from '../../components/BaoLoi'
 import DangTai from '../../components/DangTai'
 import NhanTrangThai from '../../components/ui/NhanTrangThai'
-import { dinhDangNgay, dinhDangNgayGio, dinhDangTien } from '../../utils/dinhDang'
+import { dinhDangNgay, dinhDangTien } from '../../utils/dinhDang'
 import SoDem from './SoDem'
-import { useHienDan } from './hieuUng'
 
 const ANH_HERO = '/Content/img/smartport-cinematic-hero.jpg'
-const ANH_TAU = '/Content/img/tau-hero.jpg'
 
-const MA_GOI_Y = ['MSCU2201417', 'MAEU3305891', 'MSCU2299876']
+const MA_GOI_Y = ['MSCU2201417', 'MSCU2299876', 'MAEU3305891']
 
 const ICON_NHOM = {
   'Bốc xếp': 'bi-boxes',
@@ -21,497 +19,617 @@ const ICON_NHOM = {
   'Vận chuyển': 'bi-truck',
 }
 
-const AI = [
-  { icon: 'bi-robot', ten: 'PortBot 24/7', mo: 'Hỏi container, lịch tàu, bảng giá bằng tiếng Việt.', chat: true },
-  { icon: 'bi-calculator', ten: 'Ước tính chi phí', mo: 'Khai lô hàng — ra ngay tổng phí và cách tiết kiệm.', duong: '/cost' },
-  { icon: 'bi-upc-scan', ten: 'OCR số container', mo: 'Chụp vỏ cont, máy đọc mã và tra cứu ngay.', duong: '/tracking' },
-  { icon: 'bi-graph-up-arrow', ten: 'Dự báo sản lượng', mo: 'Mạng nơ-ron dự báo TEU 3 tháng tới.' },
-  { icon: 'bi-bounding-box', ten: 'Phân bổ bến tàu', mo: 'Chấm điểm bến theo LOA, mớn nước, lịch trống.' },
-  { icon: 'bi-camera-video', ten: 'Camera AI YOLOv10', mo: 'Nhận diện xe, người, biển số tại cổng.' },
+// Cong cu khach dung ngay tren website (bam duoc) va nang luc AI dang chay trong he thong dieu hanh (chi gioi thieu)
+const CONG_CU = [
+  { icon: 'bi-robot', ten: 'PortBot', mo: 'Hỏi trạng thái container, lịch tàu, biểu phí bằng tiếng Việt, mọi lúc.', chat: true, nut: 'Trò chuyện ngay' },
+  { icon: 'bi-calculator', ten: 'Ước tính chi phí', mo: 'Khai loại container và số ngày lưu bãi, nhận tổng phí và cách tiết kiệm.', duong: '/cost', nut: 'Mở công cụ' },
+  { icon: 'bi-upc-scan', ten: 'Đọc số container từ ảnh', mo: 'Chụp cửa container, hệ thống đọc mã ISO 6346 rồi tra cứu luôn.', duong: '/tracking', nut: 'Thử tra cứu' },
+]
+
+const VAN_HANH = [
+  { icon: 'bi-graph-up-arrow', ten: 'Dự báo sản lượng', mo: 'Mạng nơ-ron dự báo lượng TEU ba tháng tới để chuẩn bị bãi và nhân lực.' },
+  { icon: 'bi-bounding-box', ten: 'Phân bổ cầu bến', mo: 'Chấm điểm từng bến theo chiều dài tàu, mớn nước và lịch trống.' },
+  { icon: 'bi-camera-video', ten: 'Camera AI tại cổng', mo: 'Đọc biển số xe và mã container, cảnh báo người đi vào làn xe.' },
+]
+
+const NANG_LUC = [
+  { so: 214, sau: '+', nhan: 'Chuyến tàu mỗi quý' },
+  { so: 2500, sau: '+', nhan: 'Lượt xe container mỗi ngày' },
+  { so: 99, sau: ',2%', nhan: 'Booking xử lý đúng hạn' },
+  { chu: '24/7', nhan: 'Cổng và bãi hoạt động, kể cả lễ Tết' },
+]
+
+// khoa anh trong duLieu.anh (may chu) — chon anh dung voi chu thich
+const ANH_THUC_TE = [
+  { k: 'g4', c: 'Tàu mẹ vào luồng cập cảng' },
+  { k: 'gal2', c: 'Cẩu STS làm hàng tại cầu bến' },
+  { k: 'hero', c: 'Bãi container nhìn từ trên cao' },
+  { k: 'g5', c: 'Kho CFS đóng rút hàng' },
+  { k: 'g2', c: 'Đội khai thác ca đêm' },
+  { k: 'gal6', c: 'Xe đầu kéo nhận container' },
 ]
 
 const HOI_DAP = [
   {
-    hoi: 'Làm sao tra cứu container của tôi đang ở đâu?',
-    dap: 'Vào mục Tra cứu container, nhập số container (4 chữ + 7 số, VD: MSCU2201417) — hệ thống hiện trạng thái, vị trí bãi, hành trình và phí lưu bãi ước tính theo thời gian thực.',
+    hoi: 'Làm sao biết container của tôi đang ở đâu?',
+    dap: 'Nhập số container (4 chữ cái và 7 chữ số, ví dụ MSCU2201417) vào ô tra cứu ở đầu trang. Hệ thống hiện trạng thái, vị trí trong bãi, hành trình và phí lưu bãi ước tính theo thời gian thực.',
   },
   {
-    hoi: 'Phí lưu bãi tính thế nào? Có miễn phí không?',
-    dap: 'Miễn phí 5 ngày đầu. Từ ngày thứ 6: 60.000₫/ngày với cont 20’ và 95.000₫/ngày với cont 40’. Cont lạnh tính thêm phí cắm điện 250.000₫/ngày từ ngày đầu.',
+    hoi: 'Phí lưu bãi tính thế nào, có được miễn phí không?',
+    dap: 'Miễn phí 5 ngày đầu. Từ ngày thứ 6 tính 60.000 đ/ngày với container 20 feet và 95.000 đ/ngày với container 40 feet. Container lạnh tính thêm phí cắm điện 250.000 đ/ngày ngay từ ngày đầu.',
   },
   {
-    hoi: 'Đặt dịch vụ qua ePort như thế nào?',
-    dap: 'Đăng ký tài khoản (miễn phí) → Đăng nhập → Đặt dịch vụ → nhập số lượng, hệ thống tự tính tiền → Gửi yêu cầu. Khai thác duyệt trong giờ hành chính, tải hóa đơn Excel/PDF ngay trên web.',
+    hoi: 'Đặt dịch vụ trực tuyến như thế nào?',
+    dap: 'Đăng ký tài khoản doanh nghiệp (miễn phí), đăng nhập, chọn Đặt dịch vụ và nhập số lượng; hệ thống tự tính tiền trước khi bạn gửi yêu cầu. Bộ phận khai thác duyệt trong giờ hành chính, hóa đơn tải về dạng Excel hoặc PDF ngay trên web.',
   },
   {
     hoi: 'Cảng có làm việc cuối tuần và ban đêm không?',
-    dap: 'Cổng cảng, bãi container và cầu bến hoạt động 24/7 kể cả lễ Tết. Khối văn phòng thương vụ làm việc 7h30–17h00 từ thứ 2 đến thứ 7.',
+    dap: 'Cổng cảng, bãi container và cầu bến hoạt động 24/7, kể cả lễ Tết. Văn phòng thương vụ làm việc từ 7h30 đến 17h00, thứ Hai đến thứ Bảy.',
   },
   {
     hoi: 'Cần chứng từ gì để lấy hàng nhập ra khỏi cảng?',
-    dap: 'Lệnh giao hàng (D/O) của hãng tàu, tờ khai hải quan đã thông quan, giấy giới thiệu và CCCD tài xế. Xe vào cổng được nhận diện tự động, xử lý trung bình dưới 5 phút.',
+    dap: 'Lệnh giao hàng (D/O) của hãng tàu, tờ khai hải quan đã thông quan, giấy giới thiệu và CCCD của tài xế. Xe vào cổng được nhận diện tự động, thời gian xử lý trung bình dưới 5 phút.',
   },
 ]
+
+// ISO 6346: 3 chu ma chu so huu + 1 chu loai thiet bi + 6 so se-ri + 1 so kiem tra
+const DO_DAI_MA = [3, 1, 6, 1]
+const NHAN_MA = ['Chủ sở hữu', 'Loại', 'Số sê-ri', 'Số kiểm tra']
+const LOAI_THIET_BI = { U: 'Container hàng', J: 'Thiết bị gắn rời', Z: 'Rơ-moóc, khung xe' }
+
+function tachMa(ma) {
+  let viTri = 0
+  return DO_DAI_MA.map((dai) => {
+    const phan = ma.slice(viTri, viTri + dai)
+    viTri += dai
+    return { co: phan, thieu: dai - phan.length }
+  })
+}
+
+const hai = (n) => String(n).padStart(2, '0')
+
+/** '2026-07-25T04:00:00' -> { gio: '04:00', ngay: '25/07' } */
+function gioNgay(chuoi) {
+  const d = chuoi ? new Date(chuoi) : null
+  if (!d || Number.isNaN(d.getTime())) return null
+  return { gio: hai(d.getHours()) + ':' + hai(d.getMinutes()), ngay: hai(d.getDate()) + '/' + hai(d.getMonth() + 1) }
+}
+
+/** Dong tin tu may chu bat dau bang bieu tuong tron mau (xanh = dang lam hang, vang = du kien) -> cham mau + chu */
+function tachDongTin(t) {
+  const m = /^\s*(\p{Extended_Pictographic}️?)\s*/u.exec(t)
+  if (!m) return { lop: 'ck-cham-trung', chu: t }
+  const lop = m[1].startsWith('🟢') ? '' : m[1].startsWith('🟡') || m[1].startsWith('🟠') ? 'ck-cham-cho' : 'ck-cham-trung'
+  return { lop, chu: t.slice(m[0].length) }
+}
+
+function ThoiDiem({ chuoi }) {
+  const g = gioNgay(chuoi)
+  if (!g) return <span className="text-body-secondary">—</span>
+  return (
+    <span className="ck-gio-ngay">
+      <b>{g.gio}</b>
+      <span>{g.ngay}</span>
+    </span>
+  )
+}
+
+function moPortBot() {
+  window.dispatchEvent(new Event('smartport:portbot'))
+}
 
 /** Trang chu website cong khai (thay Views/Home/Index.cshtml). */
 export default function TrangChu() {
   const { duLieu, loi, dangTai, taiLai } = useApi('/api/cong-khai/trang-chu', { coToken: false })
+  const { duLieu: cang } = useApi('/api/cong-khai/thong-tin-lien-he', { coToken: false })
   const [soCont, setSoCont] = useState('')
   const [hoiMo, setHoiMo] = useState(0)
   const dieuHuong = useNavigate()
-  useHienDan([duLieu])
+
+  const hangTheoMa = useMemo(() => {
+    const ra = {}
+    for (const h of duLieu?.hangTaus ?? []) if (h.maSCAC) ra[h.maSCAC.toUpperCase()] = h.tenHangTau
+    return ra
+  }, [duLieu])
+
+  const nhomDichVu = useMemo(() => {
+    const ra = []
+    for (const d of duLieu?.dichVus ?? []) {
+      const ten = d.nhomDV || 'Dịch vụ khác'
+      let nhom = ra.find((n) => n.ten === ten)
+      if (!nhom) ra.push((nhom = { ten, ds: [] }))
+      nhom.ds.push(d)
+    }
+    return ra
+  }, [duLieu])
+
+  const gioCapNhat = useMemo(() => {
+    const d = new Date()
+    return hai(d.getHours()) + ':' + hai(d.getMinutes())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [duLieu])
 
   if (loi) return <BaoLoi loi={loi} thuLai={taiLai} />
   if (dangTai || !duLieu) return <DangTai chu="Đang tải trang chủ…" />
 
   const anh = (khoa) => duongDanAnh(duLieu.anh?.[khoa])
-  const dongTin = duLieu.dongTin?.length ? duLieu.dongTin : []
+  const dongTin = duLieu.dongTin?.length ? duLieu.dongTin.map(tachDongTin) : []
+  const phanMa = tachMa(soCont)
+  const hangTau = soCont.length >= 4 ? hangTheoMa[soCont.slice(0, 4)] : null
+  const [tinDau, ...tinSau] = duLieu.tinNoiBat ?? []
 
   const timCont = (e) => {
     e.preventDefault()
-    const ma = soCont.trim().toUpperCase()
-    dieuHuong(ma ? '/tracking?so=' + encodeURIComponent(ma) : '/tracking')
+    dieuHuong(soCont ? '/tracking?so=' + encodeURIComponent(soCont) : '/tracking')
   }
 
   return (
-    <>
+    <div className="ck-trang-chu">
       {dongTin.length > 0 && (
         <div className="ck-tin-chay">
           <div className="ck-tin-nhan">
-            <span className="ck-cham" /> TRỰC TIẾP
+            <span className="ck-cham" /> Tại cảng lúc này
           </div>
           <div className="ck-chay">
             <div className="ck-chay-day">
               {[...dongTin, ...dongTin].map((t, i) => (
-                <span key={i}>{t}</span>
+                <span key={i} aria-hidden={i >= dongTin.length || undefined}>
+                  <span className={'ck-cham ' + t.lop} />
+                  {t.chu}
+                </span>
               ))}
             </div>
           </div>
         </div>
       )}
 
-      {/* ---------- Hero ---------- */}
+      {/* ---------- Hero: tra cuu container ---------- */}
       <section className="ck-hero">
         <div className="ck-hero-nen" style={{ backgroundImage: 'url(' + duongDanAnh(ANH_HERO) + ')' }} />
         <div className="ck-hero-phu" />
         <div className="container">
-          <div className="row align-items-center g-4">
-            <div className="col-lg-6">
-              <span className="ck-nhan-hero">
-                <i className="bi bi-shield-check text-warning" /> CẢNG BIỂN THÔNG MINH 4.0
-              </span>
-              <h1>
-                Quản lý cảng <span>Logistics Quốc tế</span>
-                <br />
-                nhanh — chính xác — tự động hóa
-              </h1>
-              <p className="mt-3">Số hóa toàn bộ điều hành cảng container: tra cứu tức thì, AI xếp dỡ, camera giám sát và trợ lý PortBot 24/7.</p>
-              <div className="d-flex flex-wrap gap-2 my-4">
-                <Link className="ck-nut-chinh px-3 py-2" to="/schedule">
-                  <i className="bi bi-calendar2-week me-2" />
-                  Lịch tàu cập cảng
-                </Link>
-                <Link className="ck-nut-vao px-3 py-2" to="/cost">
-                  <i className="bi bi-calculator me-2" />
-                  Ước tính phí AI
-                </Link>
-                <Link className="ck-nut-vao px-3 py-2" to="/services">
-                  <i className="bi bi-tags me-2" />
-                  Bảng giá dịch vụ
-                </Link>
+          <div className="ck-hero-trong">
+            <h1>Cảng container Cát{'\u00a0'}Lái, mở cổng 24/7</h1>
+            <p className="ck-hero-dan">
+              SmartPort khai thác {duLieu.soBen} cầu bến cho tàu container tuyến quốc tế. Tra cứu hành trình container, xem lịch tàu và đặt dịch vụ
+              trực tuyến, không cần đến văn phòng.
+            </p>
+
+            <form className="ck-tra" onSubmit={timCont} role="search">
+              <label className="ck-tra-nhan" htmlFor="ckSoCont">
+                Tra cứu container
+              </label>
+              <div className="ck-tra-hang">
+                <input
+                  id="ckSoCont"
+                  className="ck-tra-o"
+                  placeholder="Số container, ví dụ MSCU2201417"
+                  value={soCont}
+                  maxLength={16}
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-describedby="ckMaGiaiThich"
+                  onChange={(e) => setSoCont(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 11))}
+                />
+                <button className="ck-nut-chinh" type="submit">
+                  <i className="bi bi-search" />
+                  Tra cứu
+                </button>
               </div>
 
-              <form className="ck-tim" onSubmit={timCont}>
-                <label className="form-label small fw-semibold text-white" htmlFor="ckSoCont">
-                  <i className="bi bi-search me-1" />
-                  Tra cứu hành trình container
-                </label>
-                <div className="d-flex gap-2">
-                  <input
-                    id="ckSoCont"
-                    className="form-control"
-                    placeholder="VD: MSCU2201417"
-                    value={soCont}
-                    maxLength={15}
-                    onChange={(e) => setSoCont(e.target.value.toUpperCase())}
-                  />
-                  <button className="ck-nut-chinh px-3 flex-shrink-0" type="submit">
-                    Tra cứu
+              <div className="ck-ma" aria-hidden="true">
+                {phanMa.map((p, i) => (
+                  <div className={'ck-ma-o' + (i === 3 ? ' ck-ma-kt' : '')} key={NHAN_MA[i]}>
+                    <span className="ck-ma-ky">
+                      {p.co}
+                      {p.thieu > 0 && <span className="ck-trong">{'_'.repeat(p.thieu)}</span>}
+                    </span>
+                    <span className="ck-ma-nhan">{i === 1 && LOAI_THIET_BI[p.co] ? LOAI_THIET_BI[p.co] : NHAN_MA[i]}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="ck-ma-hang" id="ckMaGiaiThich" aria-live="polite">
+                {hangTau ? (
+                  <>
+                    Hãng tàu: <b>{hangTau}</b>
+                  </>
+                ) : (
+                  'Số container gồm 4 chữ cái và 7 chữ số, sơn trên cửa container.'
+                )}
+              </div>
+              <div className="ck-goi-y-hang">
+                <span>Thử:</span>
+                {MA_GOI_Y.map((m) => (
+                  <button key={m} type="button" className="ck-goi-y" onClick={() => setSoCont(m)}>
+                    {m}
                   </button>
-                </div>
-                <div className="d-flex flex-wrap align-items-center gap-2 mt-2">
-                  <span className="small text-white-50">Gợi ý:</span>
-                  {MA_GOI_Y.map((m) => (
-                    <button key={m} type="button" className="ck-goi-y" onClick={() => setSoCont(m)}>
-                      {m}
-                    </button>
-                  ))}
-                </div>
-              </form>
-            </div>
-
-            <div className="col-lg-6 d-none d-lg-block">
-              <div className="ck-radar">
-                <div className="ck-radar-dau">
-                  <span className="text-info fw-bold">
-                    <span className="ck-cham d-inline-block me-1" style={{ background: '#7CFC9A' }} /> AIS · LIVE RADAR
-                  </span>
-                  <span className="ms-auto text-white-50">10°30′N 107°01′E</span>
-                </div>
-                <div className="ck-radar-anh" style={{ backgroundImage: 'url(' + duongDanAnh(ANH_TAU) + ')' }}>
-                  <div className="ck-quet" title="Radar hàng hải AIS" />
-                </div>
-                <div className="ck-hud">
-                  <div>
-                    <span>Tốc độ</span>
-                    <strong>14.2 kts</strong>
-                  </div>
-                  <div>
-                    <span>Hướng</span>
-                    <strong>087° E</strong>
-                  </div>
-                  <div>
-                    <span>Mớn nước</span>
-                    <strong>12.5 m</strong>
-                  </div>
-                  <div>
-                    <span>Sức chứa</span>
-                    <strong>14.200 TEU</strong>
-                  </div>
-                </div>
-                <div className="p-3 text-white">
-                  <div className="d-flex justify-content-between align-items-center">
-                    <div>
-                      <div className="fw-bold">M/V SMARTPORT EXPRESS</div>
-                      <div className="small text-white-50">IMO 9839272 · Tuyến Á – Âu (AEX)</div>
-                    </div>
-                    <NhanTrangThai giaTri="Đang làm hàng" />
-                  </div>
-                </div>
+                ))}
               </div>
-            </div>
-          </div>
-        </div>
-      </section>
+            </form>
 
-      {/* ---------- Chi so ---------- */}
-      <section className="container ck-so-band">
-        <div className="row g-3">
-          {[
-            { icon: 'bi-bounding-box', so: duLieu.soBen, nhan: 'Bến đang khai thác', them: '100% khả dụng' },
-            { icon: 'bi-water', so: duLieu.tauDangCap, nhan: 'Tàu trong cảng', them: 'Đang làm hàng' },
-            { icon: 'bi-box-seam', so: duLieu.contTrongBai, nhan: 'Container trong bãi', them: 'AI tối ưu vị trí' },
-            { icon: 'bi-graph-up-arrow', so: duLieu.sanLuongNam, nhan: 'TEU thông qua năm nay', them: '+12,4% so cùng kỳ' },
-          ].map((c, i) => (
-            <div className="col-6 col-lg-3 ck-hien" data-cham={i * 80} key={c.nhan}>
-              <div className="ck-so">
-                <div className="ck-so-icon">
-                  <i className={'bi ' + c.icon} />
-                </div>
-                <div className="ck-so-num">
-                  <SoDem den={c.so} />
-                </div>
-                <div className="ck-so-nhan">{c.nhan}</div>
-                <div className="ck-so-them">
-                  <i className="bi bi-arrow-up-right me-1" />
-                  {c.them}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ---------- Cong nghe AI ---------- */}
-      <section className="ck-muc">
-        <div className="container">
-          <div className="text-center mb-4 ck-hien">
-            <div className="ck-kicker">Trí tuệ nhân tạo</div>
-            <h2 className="ck-tieu-de">AI chạy trong từng khâu vận hành</h2>
-          </div>
-          <div className="row g-3">
-            {AI.map((a, i) => {
-              const ruot = (
-                <>
-                  <div className="ck-dv-ico">
-                    <i className={'bi ' + a.icon} />
-                  </div>
-                  <div className="fw-bold">{a.ten}</div>
-                  <div className="small text-body-secondary">{a.mo}</div>
-                </>
-              )
-              return (
-                <div className="col-md-6 col-lg-4 ck-hien" data-cham={i * 60} key={a.ten}>
-                  {a.duong ? (
-                    <Link className="ck-the ck-dv d-block text-decoration-none text-body" to={a.duong}>
-                      {ruot}
-                    </Link>
-                  ) : a.chat ? (
-                    <button
-                      type="button"
-                      className="ck-the ck-dv d-block text-start w-100"
-                      onClick={() => window.dispatchEvent(new Event('smartport:portbot'))}
-                    >
-                      {ruot}
-                    </button>
-                  ) : (
-                    <div className="ck-the ck-dv">{ruot}</div>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* ---------- Dich vu ---------- */}
-      {duLieu.dichVus.length > 0 && (
-        <section className="ck-muc pt-0">
-          <div className="container">
-            <div className="d-flex flex-wrap justify-content-between align-items-end mb-4 ck-hien">
-              <div>
-                <div className="ck-kicker">Dịch vụ cảng</div>
-                <h2 className="ck-tieu-de">Biểu phí đang áp dụng</h2>
-              </div>
-              <Link className="btn btn-outline-primary btn-sm" to="/services">
-                Bảng giá đầy đủ <i className="bi bi-arrow-right ms-1" />
+            <div className="ck-hero-nhanh">
+              <Link className="ck-nut-kinh" to="/schedule">
+                <i className="bi bi-calendar2-week" />
+                Lịch tàu cập cảng
+              </Link>
+              <Link className="ck-nut-kinh" to="/cost">
+                <i className="bi bi-calculator" />
+                Ước tính phí
+              </Link>
+              <Link className="ck-nut-kinh" to="/cong">
+                <i className="bi bi-broadcast" />
+                Tình trạng cổng
               </Link>
             </div>
-            <div className="row g-3">
-              {duLieu.dichVus.map((d, i) => (
-                <div className="col-md-6 col-lg-4 ck-hien" data-cham={i * 60} key={d.maDV}>
-                  <div className="ck-the ck-dv">
-                    <div className="ck-dv-ico">
-                      <i className={'bi ' + (ICON_NHOM[d.nhomDV] || 'bi-gear-wide-connected')} />
-                    </div>
-                    <div className="fw-bold">{d.tenDV}</div>
-                    <div className="small text-body-secondary mb-2">{d.moTa}</div>
-                    <div className="ck-gia">
-                      {dinhDangTien(d.donGia)} <span className="small fw-normal text-body-secondary">/ {d.donViTinh}</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
           </div>
-        </section>
-      )}
+        </div>
+      </section>
+
+      {/* ---------- So lieu khai thac ---------- */}
+      <section className="container ck-van-hanh" aria-labelledby="ckVanHanh">
+        <div className="ck-van-hanh-khung">
+          <div className="ck-van-hanh-dau">
+            <span className="ck-cham" />
+            <span id="ckVanHanh">Khai thác tại cảng</span>
+            <span className="ck-gio">Cập nhật lúc {gioCapNhat}</span>
+          </div>
+          <dl className="ck-van-hanh-luoi">
+            {[
+              { so: duLieu.soBen, nhan: 'Cầu bến đang khai thác' },
+              { so: duLieu.tauDangCap, nhan: 'Tàu đang ở cảng' },
+              { so: duLieu.contTrongBai, nhan: 'Container đang lưu bãi' },
+              { so: duLieu.sanLuongNam, nhan: 'TEU thông qua từ đầu năm' },
+            ].map((c) => (
+              <div key={c.nhan}>
+                <dt>{c.nhan}</dt>
+                <dd>
+                  <SoDem den={c.so} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
 
       {/* ---------- Lich tau ---------- */}
-      <section className="ck-muc pt-0">
+      <section className="ck-muc">
         <div className="container">
-          <div className="d-flex flex-wrap justify-content-between align-items-end mb-4 ck-hien">
+          <div className="ck-dau-phan">
             <div>
-              <div className="ck-kicker">Lịch khai thác</div>
               <h2 className="ck-tieu-de">Tàu sắp cập cảng</h2>
+              <p className="ck-mo-ta">Các chuyến gần nhất, xếp theo giờ dự kiến cập bến (ETA). Giờ theo múi giờ Việt Nam.</p>
             </div>
-            <Link className="btn btn-outline-primary btn-sm" to="/schedule">
-              Toàn bộ lịch tàu <i className="bi bi-arrow-right ms-1" />
+            <Link className="ck-xem-them" to="/schedule">
+              Xem toàn bộ lịch tàu
             </Link>
           </div>
-          <div className="ck-bang ck-hien">
-            <div className="table-responsive">
-              <table className="table align-middle">
+          <div className="ck-khung-bang">
+            {duLieu.chuyenSapToi.length === 0 ? (
+              <div className="ck-lich-trong">Đang cập nhật lịch trình các chuyến tàu tiếp theo.</div>
+            ) : (
+              <table className="ck-lich">
                 <thead>
                   <tr>
-                    <th>Chuyến</th>
-                    <th>Tàu</th>
-                    <th>ETA</th>
-                    <th>ETD</th>
-                    <th>Cầu bến</th>
-                    <th>Trạng thái</th>
+                    <th scope="col">Chuyến</th>
+                    <th scope="col">Tàu</th>
+                    <th scope="col">Dự kiến cập</th>
+                    <th scope="col">Dự kiến rời</th>
+                    <th scope="col">Cầu bến</th>
+                    <th scope="col">Trạng thái</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {duLieu.chuyenSapToi.length === 0 && (
-                    <tr>
-                      <td colSpan={6} className="text-center py-4 text-body-secondary">
-                        Đang cập nhật lịch trình các chuyến tàu tiếp theo…
-                      </td>
-                    </tr>
-                  )}
                   {duLieu.chuyenSapToi.map((c) => (
                     <tr key={c.maChuyen}>
-                      <td className="fw-bold text-primary">{c.maChuyenHieu}</td>
-                      <td className="fw-semibold">{c.tenTau ?? '—'}</td>
-                      <td>{dinhDangNgayGio(c.eta)}</td>
-                      <td>{dinhDangNgayGio(c.etd)}</td>
-                      <td>{c.tenBen ?? <span className="text-body-secondary">Chưa phân bến</span>}</td>
                       <td>
+                        <span className="ck-chuyen">{c.maChuyenHieu}</span>
+                      </td>
+                      <td className="ck-ten-tau">{c.tenTau ?? '—'}</td>
+                      <td data-cot="Dự kiến cập">
+                        <ThoiDiem chuoi={c.eta} />
+                      </td>
+                      <td data-cot="Dự kiến rời">
+                        <ThoiDiem chuoi={c.etd} />
+                      </td>
+                      <td data-cot="Cầu bến">{c.tenBen ?? <span className="ck-chua-ben">Chưa phân bến</span>}</td>
+                      <td data-cot="Trạng thái">
                         <NhanTrangThai giaTri={c.trangThai} />
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+            )}
           </div>
         </div>
       </section>
 
-      {/* ---------- Dai so lieu ---------- */}
-      <section className="ck-dai" style={{ backgroundImage: 'url(' + anh('head') + ')' }}>
-        <div className="container">
-          <div className="row text-center g-4">
-            <div className="col-6 col-lg-3">
-              <div className="ck-dai-so">
-                <SoDem den={214} sau="+" />
+      {/* ---------- Bieu phi ---------- */}
+      {nhomDichVu.length > 0 && (
+        <section className="ck-muc pt-0">
+          <div className="container">
+            <div className="ck-dau-phan">
+              <div>
+                <h2 className="ck-tieu-de">Biểu phí đang áp dụng</h2>
+                <p className="ck-mo-ta">
+                  Đơn giá niêm yết cho các dịch vụ thường dùng. Cần tổng chi phí cho cả lô hàng, công cụ ước tính tính sẵn theo loại container
+                  và số ngày lưu bãi.
+                </p>
               </div>
-              <div className="ck-dai-nhan">Chuyến tàu mỗi quý</div>
-            </div>
-            <div className="col-6 col-lg-3">
-              <div className="ck-dai-so">
-                <SoDem den={2500} sau="+" />
+              <div className="ck-nut-hang">
+                <Link className="ck-nut-chinh" to="/cost">
+                  <i className="bi bi-calculator" />
+                  Ước tính chi phí
+                </Link>
+                <Link className="ck-nut-vao" to="/services">
+                  Bảng giá đầy đủ
+                </Link>
               </div>
-              <div className="ck-dai-nhan">Lượt xe container/ngày</div>
             </div>
-            <div className="col-6 col-lg-3">
-              <div className="ck-dai-so">
-                <SoDem den={99} sau=",2%" />
-              </div>
-              <div className="ck-dai-nhan">Booking xử lý đúng hạn</div>
-            </div>
-            <div className="col-6 col-lg-3">
-              <div className="ck-dai-so">24/7</div>
-              <div className="ck-dai-nhan">Vận hành không nghỉ</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ---------- Thu vien anh ---------- */}
-      <section className="ck-muc">
-        <div className="container">
-          <div className="text-center mb-4 ck-hien">
-            <div className="ck-kicker">Khoảnh khắc tại cảng</div>
-            <h2 className="ck-tieu-de">Hình ảnh thực tế khai thác</h2>
-          </div>
-          <div className="row g-3">
-            {[
-              { k: 'gal1', c: 'Tàu mẹ cập cảng' },
-              { k: 'gal2', c: 'Cẩu STS làm hàng' },
-              { k: 'gal3', c: 'Hoàng hôn trên cầu bến' },
-              { k: 'gal4', c: 'Kho CFS đóng rút hàng' },
-              { k: 'gal5', c: 'Đội xe vận chuyển' },
-              { k: 'gal6', c: 'Bãi container quản lý bằng AI' },
-            ].map((g, i) => (
-              <div className="col-md-6 col-lg-4 ck-hien" data-cham={i * 60} key={g.k}>
-                <div className="ck-anh" style={{ backgroundImage: 'url(' + anh(g.k) + ')' }} role="img" aria-label={g.c}>
-                  <span>{g.c}</span>
+            <div className="ck-bieu-phi">
+              {nhomDichVu.map((n) => (
+                <div key={n.ten}>
+                  <h3 className="ck-bp-nhom-ten">
+                    <i className={'bi ' + (ICON_NHOM[n.ten] || 'bi-gear-wide-connected')} />
+                    {n.ten}
+                  </h3>
+                  {n.ds.map((d) => (
+                    <div className="ck-bp-dong" key={d.maDV}>
+                      <div className="ck-bp-ten">
+                        <strong>{d.tenDV}</strong>
+                        <span>{d.moTa}</span>
+                      </div>
+                      <div className="ck-bp-gia">
+                        <b>{dinhDangTien(d.donGia)}</b>
+                        <span>/ {d.donViTinh}</span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ---------- Doi tac ---------- */}
-      {duLieu.hangTaus.length > 0 && (
-        <section className="ck-muc-nho">
-          <div className="container text-center mb-3 ck-hien">
-            <div className="ck-kicker">Đối tác hãng tàu</div>
-            <h2 className="ck-tieu-de">Kết nối các hãng tàu hàng đầu thế giới</h2>
-          </div>
-          <div className="ck-chay">
-            <div className="ck-chay-day">
-              {[...duLieu.hangTaus, ...duLieu.hangTaus].map((h, i) => (
-                <span className="ck-vien-pill" key={i}>
-                  <span className="ck-scac">{h.maSCAC || '—'}</span>
-                  {h.tenHangTau}
-                </span>
               ))}
             </div>
           </div>
         </section>
       )}
 
-      {/* ---------- Tin tuc ---------- */}
-      {duLieu.tinNoiBat.length > 0 && (
-        <section className="ck-muc pt-0">
-          <div className="container">
-            <div className="d-flex flex-wrap justify-content-between align-items-end mb-4 ck-hien">
-              <div>
-                <div className="ck-kicker">Tin tức</div>
-                <h2 className="ck-tieu-de">Hoạt động của cảng</h2>
+      {/* ---------- Tri tue nhan tao ---------- */}
+      <section className="ck-dai-toi">
+        <div className="container">
+          <div className="row g-4 g-lg-5">
+            <div className="col-lg-4">
+              <h2 className="ck-tieu-de">Trí tuệ nhân tạo trong từng khâu</h2>
+              <p className="ck-mo-ta">Một phần bạn dùng ngay trên website, phần còn lại chạy trong hệ thống điều hành của cảng mỗi ngày.</p>
+            </div>
+            <div className="col-lg-8">
+              <div className="ck-cc-nhom">
+                <h3 className="ck-cc-nhom-ten">Dùng ngay trên website</h3>
+                <div className="ck-cc-luoi">
+                  {CONG_CU.map((c) => {
+                    const ruot = (
+                      <>
+                        <i className={'bi ' + c.icon} />
+                        <b>{c.ten}</b>
+                        <span>{c.mo}</span>
+                        <span className="ck-cc-mo">{c.nut}</span>
+                      </>
+                    )
+                    return c.chat ? (
+                      <button type="button" className="ck-cc" onClick={moPortBot} key={c.ten}>
+                        {ruot}
+                      </button>
+                    ) : (
+                      <Link className="ck-cc" to={c.duong} key={c.ten}>
+                        {ruot}
+                      </Link>
+                    )
+                  })}
+                </div>
               </div>
-              <Link className="btn btn-outline-primary btn-sm" to="/news">
-                Tất cả tin tức <i className="bi bi-arrow-right ms-1" />
+              <div className="ck-cc-nhom">
+                <h3 className="ck-cc-nhom-ten">Đang chạy trong hệ thống điều hành</h3>
+                <div className="ck-cc-luoi">
+                  {VAN_HANH.map((c) => (
+                    <div className="ck-cc" key={c.ten}>
+                      <i className={'bi ' + c.icon} />
+                      <b>{c.ten}</b>
+                      <span>{c.mo}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- Nang luc + anh thuc te ---------- */}
+      <section className="ck-muc">
+        <div className="container">
+          <div className="row g-4 g-lg-5">
+            <div className="col-lg-4">
+              <h2 className="ck-tieu-de">Năng lực khai thác</h2>
+              <p className="ck-mo-ta mb-4">Số liệu bình quân của cảng và hình ảnh chụp tại hiện trường.</p>
+              <dl className="ck-so-lieu">
+                {NANG_LUC.map((n) => (
+                  <div key={n.nhan}>
+                    <dt>{n.nhan}</dt>
+                    <dd>{n.chu ?? <SoDem den={n.so} sau={n.sau} />}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            <div className="col-lg-8">
+              <div className="ck-kham">
+                {ANH_THUC_TE.map((g) => (
+                  <figure className="ck-anh" style={{ backgroundImage: 'url(' + anh(g.k) + ')' }} key={g.k} role="img" aria-label={g.c}>
+                    <figcaption>{g.c}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- Hang tau ---------- */}
+      {duLieu.hangTaus.length > 0 && (
+        <section className="container">
+          <div className="ck-hang-tau">
+            <p className="ck-hang-tau-nhan">Các hãng tàu đang khai thác tuyến qua SmartPort</p>
+            <ul>
+              {duLieu.hangTaus.map((h) => (
+                <li key={h.tenHangTau}>
+                  <b>{h.tenHangTau}</b>
+                  {h.maSCAC && <span>{h.maSCAC}</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {/* ---------- Tin tuc ---------- */}
+      {tinDau && (
+        <section className="ck-muc">
+          <div className="container">
+            <div className="ck-dau-phan">
+              <h2 className="ck-tieu-de">Tin từ cảng</h2>
+              <Link className="ck-xem-them" to="/news">
+                Tất cả tin tức
               </Link>
             </div>
-            <div className="row g-3">
-              {duLieu.tinNoiBat.map((t, i) => (
-                <div className="col-md-4 ck-hien" data-cham={i * 80} key={t.maTin}>
-                  <article className="ck-the ck-tin">
-                    <div className="ck-tin-anh" style={{ backgroundImage: 'url(' + duongDanAnh(t.anhUrl) + ')' }} />
-                    <div className="p-3">
-                      <div className="small text-body-secondary mb-2">
-                        <i className="bi bi-calendar3 me-1" />
-                        {dinhDangNgay(t.ngayDang)} · <i className="bi bi-eye me-1" />
-                        {t.luotXem}
-                      </div>
-                      <h3>
-                        <Link to={'/news/details/' + t.maTin}>{t.tieuDe}</Link>
-                      </h3>
-                    </div>
-                  </article>
+            <div className="row g-4 g-lg-5">
+              <div className={tinSau.length ? 'col-lg-7' : 'col-12'}>
+                <Link className="ck-tin-lon" to={'/news/details/' + tinDau.maTin}>
+                  <div className="ck-tin-anh" style={{ backgroundImage: 'url(' + duongDanAnh(tinDau.anhUrl) + ')' }} />
+                  <div className="ck-tin-lon-chu">
+                    <span className="ck-tin-ngay">{dinhDangNgay(tinDau.ngayDang)}</span>
+                    <h3>{tinDau.tieuDe}</h3>
+                    {tinDau.tomTat && <p>{tinDau.tomTat}</p>}
+                  </div>
+                </Link>
+              </div>
+              {tinSau.length > 0 && (
+                <div className="col-lg-5">
+                  <div className="ck-tin-ds">
+                    {tinSau.map((t) => (
+                      <Link className="ck-tin-nho" to={'/news/details/' + t.maTin} key={t.maTin}>
+                        <div className="ck-tin-anh" style={{ backgroundImage: 'url(' + duongDanAnh(t.anhUrl) + ')' }} />
+                        <div>
+                          <span className="ck-tin-ngay">{dinhDangNgay(t.ngayDang)}</span>
+                          <h3>{t.tieuDe}</h3>
+                          {t.tomTat && <p>{t.tomTat}</p>}
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
                 </div>
-              ))}
+              )}
             </div>
           </div>
         </section>
       )}
 
       {/* ---------- Hoi dap ---------- */}
-      <section className="ck-muc pt-0">
+      <section className="ck-muc pt-0" id="hoi-dap">
         <div className="container">
-          <div className="text-center mb-4 ck-hien">
-            <div className="ck-kicker">Hỏi đáp</div>
-            <h2 className="ck-tieu-de">Câu hỏi thường gặp</h2>
-          </div>
-          <div className="row justify-content-center">
-            <div className="col-lg-9">
-              {HOI_DAP.map((h, i) => (
-                <div className="ck-the mb-2 ck-hien" key={h.hoi}>
-                  <button
-                    type="button"
-                    className="btn w-100 text-start d-flex align-items-center gap-2 fw-semibold py-3"
-                    onClick={() => setHoiMo(hoiMo === i ? -1 : i)}
-                    aria-expanded={hoiMo === i}
-                  >
-                    <i className={'bi ' + (hoiMo === i ? 'bi-dash-circle' : 'bi-plus-circle') + ' text-primary'} />
-                    <span className="flex-grow-1">{h.hoi}</span>
-                  </button>
-                  {hoiMo === i && <div className="px-3 pb-3 text-body-secondary small">{h.dap}</div>}
-                </div>
-              ))}
+          <div className="row g-4 g-lg-5">
+            <div className="col-lg-4">
+              <h2 className="ck-tieu-de">Câu hỏi thường gặp</h2>
+              <p className="ck-mo-ta">Chưa thấy điều bạn cần, hãy gọi tổng đài hoặc hỏi PortBot.</p>
+              <div className="ck-ho-tro">
+                <dl>
+                  {cang?.hotline && (
+                    <div>
+                      <dt>Tổng đài</dt>
+                      <dd>
+                        <a href={'tel:' + cang.hotline}>{cang.hotline}</a>
+                      </dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt>Cổng và bãi container</dt>
+                    <dd>{cang?.gioCong ?? '24/7 kể cả lễ Tết'}</dd>
+                  </div>
+                  <div>
+                    <dt>Văn phòng thương vụ</dt>
+                    <dd>{cang?.gioVanPhong ?? '7h30 – 17h00 (T2–T7)'}</dd>
+                  </div>
+                </dl>
+                <button type="button" className="ck-nut-vao" onClick={moPortBot}>
+                  <i className="bi bi-robot" />
+                  Hỏi PortBot
+                </button>
+              </div>
+            </div>
+            <div className="col-lg-8">
+              <div className="ck-hd">
+                {HOI_DAP.map((h, i) => {
+                  const mo = hoiMo === i
+                  return (
+                    <div className={'ck-hd-muc' + (mo ? ' ck-mo' : '')} key={h.hoi}>
+                      <h3 className="ck-hd-hoi">
+                        <button
+                          type="button"
+                          id={'ckHoi' + i}
+                          aria-expanded={mo}
+                          aria-controls={'ckDap' + i}
+                          onClick={() => setHoiMo(mo ? -1 : i)}
+                        >
+                          <span>{h.hoi}</span>
+                          <span className="ck-hd-dau" aria-hidden="true" />
+                        </button>
+                      </h3>
+                      <div className="ck-hd-dap" id={'ckDap' + i} role="region" aria-labelledby={'ckHoi' + i}>
+                        <div>
+                          <p>{h.dap}</p>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ---------- CTA ---------- */}
-      <section className="container">
-        <div className="ck-cta ck-hien">
-          <div className="ck-cta-anh" style={{ backgroundImage: 'url(' + anh('cta') + ')' }} />
-          <div className="row align-items-center g-3">
-            <div className="col-lg-8">
-              <h2 className="h4 fw-bold mb-1">
-                <i className="bi bi-robot me-2" />
-                Mở tài khoản doanh nghiệp — đặt dịch vụ trong 3 phút
-              </h2>
-              <p className="mb-0 small" style={{ color: '#c9dcef' }}>
-                Booking trực tuyến, hóa đơn điện tử, theo dõi container và lệnh giao nhận ở một nơi.
-              </p>
+      {/* ---------- Mo tai khoan doanh nghiep ---------- */}
+      <section className="ck-dang-ky">
+        <div className="ck-dang-ky-anh" style={{ backgroundImage: 'url(' + anh('gal1') + ')' }} />
+        <div className="container">
+          <div className="row align-items-center g-4">
+            <div className="col-lg-7">
+              <h2 className="ck-tieu-de">Mở tài khoản doanh nghiệp</h2>
+              <p>Đặt dịch vụ, nhận hóa đơn điện tử và theo dõi lệnh giao nhận ở một nơi. Đăng ký miễn phí, thương vụ duyệt trong giờ hành chính.</p>
+              <ul className="ck-dang-ky-ds">
+                <li>
+                  <i className="bi bi-check2" />
+                  Đặt bốc xếp, lưu bãi, đóng rút hàng trực tuyến
+                </li>
+                <li>
+                  <i className="bi bi-check2" />
+                  Hóa đơn điện tử, tải về dạng Excel hoặc PDF
+                </li>
+                <li>
+                  <i className="bi bi-check2" />
+                  Theo dõi container, lệnh giao nhận và lịch hẹn cổng
+                </li>
+              </ul>
             </div>
-            <div className="col-lg-4 text-lg-end">
-              <Link className="ck-nut-chinh px-4 py-2 d-inline-block" to="/account/register">
-                <i className="bi bi-person-plus me-2" />
-                Đăng ký ngay
-              </Link>
+            <div className="col-lg-5">
+              <div className="ck-dang-ky-nut">
+                <Link className="ck-nut-chinh ck-nut-lon" to="/account/register">
+                  Đăng ký tài khoản
+                </Link>
+                <Link className="ck-nut-kinh ck-nut-lon" to="/home/contact">
+                  Liên hệ thương vụ
+                </Link>
+              </div>
             </div>
           </div>
         </div>
       </section>
-    </>
+    </div>
   )
 }

@@ -299,7 +299,9 @@ def giai_rang_buoc(logp, beam=24, tat_ca=False):
     """CTC prefix beam search CO RANG BUOC cau truc ISO 6346 (11 ky tu) + chon chuoi xac suat cao nhat DUNG SO KIEM TRA.
     Tra (chuoi, hop_le, log_xac_suat); tat_ca=True -> list (chuoi, log_xac_suat) moi chuoi dung ISO trong chum."""
     T = logp.shape[0]
-    p = np.exp(logp)
+    # float64: logp cua mo hinh la float32 -> tich xac suat 192 buoc tran duoi ve 0 (va max(xs, 1e-300) so sanh trong
+    # float32 nen 1e-300 cung thanh 0 -> math.log(0) "math domain error", may chu tra 400 — gap 23/11/2026 khi do camera)
+    p = np.exp(logp.astype(np.float64))
     # beam: prefix -> (P_blank, P_nonblank)
     beams = {"": (1.0, 0.0)}
     for t in range(T):
@@ -332,10 +334,10 @@ def giai_rang_buoc(logp, beam=24, tat_ca=False):
     ung_vien = sorted(((pre, pb + pnb) for pre, (pb, pnb) in beams.items() if len(pre) == 11),
                       key=lambda kv: -kv[1])
     if tat_ca:
-        return [(pre, math.log(max(xs, 1e-300))) for pre, xs in ung_vien if dung_6346(pre)]
+        return [(pre, math.log(max(float(xs), 1e-300))) for pre, xs in ung_vien if dung_6346(pre)]
     for pre, xs in ung_vien:
         if dung_6346(pre):
-            return pre, True, math.log(max(xs, 1e-300))
+            return pre, True, math.log(max(float(xs), 1e-300))
     tl = giai_tham_lam(logp)
     return tl, dung_6346(tl), None
 

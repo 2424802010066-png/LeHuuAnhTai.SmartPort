@@ -129,3 +129,253 @@ input.tx-so-giay-to {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* ---------------- Lap ho so bang camera (23/11/2026) ---------------- */
+.tx-buoc {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  margin: 0 0 1rem;
+  counter-reset: buoc;
+}
+
+.tx-buoc li {
+  flex: 1 1 140px;
+}
+
+.tx-buoc button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  font-weight: 500;
+  text-align: left;
+}
+
+.tx-buoc button:disabled {
+  opacity: 0.7;
+}
+
+.tx-buoc-so {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  background: var(--bs-secondary-bg);
+  color: var(--bs-secondary-color);
+}
+
+.tx-buoc li.dang button {
+  border-color: var(--bs-primary);
+  box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb), 0.15);
+}
+
+.tx-buoc li.dang .tx-buoc-so {
+  background: var(--bs-primary);
+  color: #fff;
+}
+
+.tx-buoc li.xong .tx-buoc-so {
+  background: var(--bs-success);
+  color: #fff;
+}
+
+/* thanh giu yen: chay day khi to giay dung yen du ~1 giay thi tu chup */
+.tx-on-dinh {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 6px;
+  width: calc(var(--tx-on-dinh, 0) * 100%);
+  background: linear-gradient(90deg, #f59e0b, #22c55e);
+  transition: width 0.15s linear;
+}
+
+.tx-dang-doc {
+  background: rgba(8, 18, 30, 0.62);
+  color: #fff;
+}
+
+.tx-anh-phieu {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+  border-radius: 8px;
+  border: 1px solid var(--bs-border-color);
+  background: #fff;
+}
+
+.tx-anh-cat {
+  display: block;
+  max-width: 100%;
+  max-height: 220px;
+  border-radius: 8px;
+  border: 1px solid var(--bs-border-color);
+}
+
+.tx-tom-tat li {
+  padding: 0.35rem 0;
+}
+
+.tx-tom-tat li.co i {
+  color: var(--bs-success);
+}
+
+.tx-tom-tat li.thieu {
+  color: var(--bs-secondary-color);
+}
+
+/* ---------------- Ho so chi tiet ---------------- */
+.tx-ly-lich .tx-dong {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr;
+  gap: 0.5rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px dashed var(--bs-border-color);
+}
+
+.tx-ly-lich .tx-dong:last-child {
+  border-bottom: 0;
+}
+
+.tx-ly-lich dt {
+  font-weight: 500;
+  color: var(--bs-secondary-color);
+}
+
+.tx-ly-lich dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.tx-phieu + .tx-phieu {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bs-border-color);
+}
+
+.tx-luoi-anh {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0.75rem;
+}
+
+.tx-o-anh {
+  margin: 0;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bs-tertiary-bg);
+}
+
+.tx-o-anh img,
+.tx-anh-trong {
+  display: block;
+  width: 100%;
+  height: 130px;
+  object-fit: cover;
+  background: #0b1520;
+}
+
+.tx-anh-trong {
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 2rem;
+}
+
+.tx-o-anh figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.4rem 0.5rem;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 575.98px) {
+  .tx-ly-lich .tx-dong {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
+.tx-o-anh .cs-ma {
+  white-space: nowrap;
+}
+
+.tx-bang-can th,
+.tx-bang-can td {
+  white-space: nowrap;
+}
+
+/* nut boc anh (xem anh lon) — khong vien, khong nen */
+.tx-nut-anh {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.tx-anh-cho {
+  background: linear-gradient(90deg, var(--bs-tertiary-bg) 0%, var(--bs-secondary-bg) 50%, var(--bs-tertiary-bg) 100%);
+  background-size: 200% 100%;
+  animation: tx-cho-anh 1.2s linear infinite;
+}
+
+.tx-anh-phieu.tx-anh-trong {
+  height: 220px;
+}
+
+@keyframes tx-cho-anh {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* xem anh lon trong trang */
+.tx-xem-anh {
+  position: fixed;
+  inset: 0;
+  z-index: 2700;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+  background: rgba(5, 12, 22, 0.86);
+  cursor: zoom-out;
+}
+
+.tx-xem-anh img {
+  max-width: calc(100vw - 4rem);
+  max-height: calc(100vh - 4rem);
+  object-fit: contain;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+  cursor: default;
+}
+
+.tx-xem-anh-dong {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tx-anh-cho {
+    animation: none;
+  }
+}

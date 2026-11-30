@@ -4,11 +4,16 @@ import { BrowserRouter } from 'react-router-dom'
 import 'bootstrap/dist/css/bootstrap.min.css'
 import 'bootstrap-icons/font/bootstrap-icons.css'
 import './styles.css'
+import './hieu-ung.css'
 import { AuthProvider } from './auth/AuthContext'
 import { ThongBaoNhanhProvider } from './components/ui/ThongBaoNhanh'
 import { XacNhanProvider } from './components/ui/XacNhan'
 import App from './App'
 import { theoDoiCapNhat } from './ngoaiTuyen/capNhatPwa'
+import { batHieuUng } from './utils/hieuUng'
+
+// Phan hoi thao tac toan cuc (song lan khi bam nut / muc menu) — 1 bo lang nghe o document cho moi man hinh
+batHieuUng()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

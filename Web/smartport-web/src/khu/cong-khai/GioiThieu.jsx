@@ -75,7 +75,7 @@ export default function GioiThieu() {
               <div className="col-lg-8">
                 <div className="ck-the p-4 mb-4 ck-hien">
                   <div className="row g-2 mb-3">
-                    {['gal1', 'gal2', 'gal3'].map((k) => (
+                    {['gal1', 'gal2', 'hero'].map((k) => (
                       <div className="col-4" key={k}>
                         <div className="ck-anh" style={{ backgroundImage: 'url(' + anh(k) + ')', height: 110 }} />
                       </div>

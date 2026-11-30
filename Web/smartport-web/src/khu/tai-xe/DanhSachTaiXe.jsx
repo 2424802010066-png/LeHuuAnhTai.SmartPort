@@ -125,6 +125,9 @@ export default function DanhSachTaiXe() {
       rong: 100,
       hien: (t) => (
         <span className="text-nowrap">
+          <Link className="btn btn-sm btn-outline-secondary me-1" to={'/admin/taixe/' + t.maTX} title="Xem hồ sơ" aria-label="Xem hồ sơ">
+            <i className="bi bi-person-vcard" />
+          </Link>
           <Link className="btn btn-sm btn-outline-primary me-1" to={'/admin/taixe/quet?maTX=' + t.maTX} title="Cập nhật hồ sơ" aria-label="Cập nhật hồ sơ">
             <i className="bi bi-pencil" />
           </Link>
@@ -198,6 +201,10 @@ export default function DanhSachTaiXe() {
                 </option>
               ))}
             </select>
+            <Link className="btn btn-sm btn-outline-primary" to="/admin/taixe/camera">
+              <i className="bi bi-camera-video me-1" />
+              Lập hồ sơ bằng camera
+            </Link>
             <Link className="btn btn-sm btn-primary" to="/admin/taixe/quet">
               <i className="bi bi-qr-code-scan me-1" />
               Quét CCCD đăng ký
